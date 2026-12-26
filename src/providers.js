@@ -100,7 +100,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     info: (token) => rone('/user/info', { token }),
     stats: (token) => rone('/user/stats', { token }),
     // Endpoint ini ditandai deprecated oleh Rone, jadi bisa hilang sewaktu-waktu.
-    matches: (token, sid) => rone(`/user/matches?sid=${sid}&limit=20&lang=en`, { token }),
+    matches: (token, sid, cursor) => rone(`/user/matches?sid=${sid}&limit=20&lang=en${cursor ? `&last_cursor=${cursor}` : ''}`, { token }),
   };
   const account = ({ roleId, zoneId }) => {
     const role_id = Number(roleId), zone_id = Number(zoneId);
@@ -116,6 +116,34 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     const starsMax = level >= 136 ? [25, 50, 100].find((max) => stars < max) : r && r.rankid_end - r.rankid_start;
     const icon = /^https:\/\/wsrv\.nl\//.test(r?.icon) ? r.icon.slice(0, 500) : '';
     return { name, icon, stars, starsMax: starsMax ?? '' };
+  }
+
+  // Menang/kalah satu season: sekali telusuri semua halaman, setelah itu cukup tambah match baru.
+  const seasons = new Map();
+  async function seasonRecord(token, sid, first) {
+    const key = `${token}:${sid}`;
+    const old = seasons.get(key);
+    const rec = old ? { ...old } : { win: 0, lose: 0, last: 0 };
+    let page = first, newest = rec.last;
+    for (let n = 0; n < 100; n++) {
+      const list = page.result || [];
+      for (const m of list) {
+        if (m.ts <= rec.last) continue;
+        if (m.res === 1) rec.win++; else rec.lose++;
+        newest = Math.max(newest, m.ts);
+      }
+      const reachedOld = list.some((m) => m.ts <= rec.last);
+      const { hasNext, nextCursor } = page.pageInfo || {};
+      if (reachedOld || hasNext === false) {
+        rec.last = newest;
+        if (seasons.size >= 1000) seasons.delete(seasons.keys().next().value);
+        seasons.set(key, rec);
+        return rec;
+      }
+      if (!nextCursor) break;
+      page = await api.matches(token, sid, nextCursor);
+    }
+    return null; // riwayat tidak lengkap: jangan tampilkan angka yang salah
   }
 
   const ml = {
@@ -146,13 +174,17 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       } catch { /* menang/kalah opsional */ }
       let recent = {};
       if (api.matches && sid) try {
-        const { result = [] } = await cached(`mm:${token}`, 30000, () => api.matches(token, sid));
+        const first = await cached(`mm:${token}`, 30000, () => api.matches(token, sid));
+        const { result = [] } = first;
         const list = [...result].sort((a, b) => b.ts - a.ts);
         // Awal hari menurut WIB (UTC+7).
         const start = Math.floor((Date.now() / 1000 + 25200) / 86400) * 86400 - 25200;
         const day = list.filter((m) => m.ts >= start);
         const win = day.filter((m) => m.res === 1).length;
         const m = list[0];
+        const season = await seasonRecord(token, sid, first).catch(() => null);
+        // Kalau hitungan season gagal, angka keseluruhan akun disembunyikan supaya tidak tertukar.
+        record = season ? { wins: season.win, losses: season.lose } : { wins: '', losses: '' };
         recent = {
           form: list.slice(0, 5).map((x) => (x.res === 1 ? 'M' : 'K')).reverse().join(''),
           last: m ? `${m.hid_e?.n || 'Hero'} ${m.k}/${m.d}/${m.a}${m.mvp === 1 ? ' · MVP' : ''}` : '',
@@ -163,7 +195,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return {
         ...recent,
         name: p.name, rank: now.name, rankIcon: now.icon, stars: now.stars, starsMax: now.starsMax, ...record,
-        info: `Tertinggi: ${mlRank(p.history_rank_level).name}`,
+        info: `${recent.lastAt !== undefined && record.wins !== '' ? `Season ${sid} · ` : ''}Tertinggi: ${mlRank(p.history_rank_level).name}`,
       };
     },
   };
