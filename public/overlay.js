@@ -23,7 +23,7 @@ function render(s) {
   $('box').dataset.theme = s.theme;
   $('box').style.setProperty('--c', (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1]);
   const hasStars = s.stars !== '' && s.stars != null; // 0 bintang tetap ditampilkan
-  $('stars').textContent = hasStars ? '★ ' + s.stars : '';
+  $('stars').textContent = hasStars ? s.stars : '';
   $('starsMax').textContent = s.starsMax && '/ ' + s.starsMax;
   $('starline').hidden = !hasStars;
   const done = parseFloat(s.stars) / parseFloat(s.starsMax);

@@ -45,3 +45,4 @@ progress::-webkit-progress-value { border-radius: 99px; }
 [data-theme="terang"] #stars { color: var(--fg); }
 [data-theme="minimal"] { border-color: transparent; }
 [data-theme="minimal"]::before { display: none; }
+#stars::before { content: ""; display: inline-block; width: 46px; height: 46px; margin-right: 8px; vertical-align: -8px; background: url(/star.svg) center / contain no-repeat; filter: drop-shadow(0 2px 3px #0009); }
