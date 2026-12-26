@@ -203,6 +203,14 @@ $('add').onclick = run(async () => {
   list(next.id);
   say('Overlay baru dibuat.');
 });
+$('del').onclick = run(async () => {
+  if (!confirm('Overlay ini dihapus permanen dan alamatnya di OBS mati. Lanjut?')) return;
+  await api(`/api/v1/overlays/${current.id}`, 'DELETE');
+  overlays = overlays.filter((o) => o.id !== current.id);
+  if (!overlays.length) overlays.push(await api('/api/v1/overlays', 'POST'));
+  list();
+  say('Overlay dihapus.');
+});
 $('logout').onclick = run(async () => { await api('/auth-logout', 'POST'); location.href = '/'; });
 $('remove').onclick = run(async () => {
   if (!confirm('Akun dan semua overlay dihapus permanen. Lanjut?')) return;

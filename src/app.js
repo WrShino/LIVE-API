@@ -255,6 +255,13 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     return { data: await merge(row.id, changes) };
   });
 
+  app.delete('/api/v1/overlays/:id', async (req) => {
+    const row = await ownOverlay(req); // hanya milik sendiri
+    await db.query('DELETE FROM overlays WHERE id = ?', [row.id]);
+    drop(row.id); // overlay yang sedang terbuka di OBS langsung mati
+    return { ok: true };
+  });
+
   app.post('/api/v1/overlays/:id/rotate', async (req) => {
     const row = await ownOverlay(req);
     const token = randomToken();
