@@ -1,48 +1,22 @@
 body { margin: 0; overflow: hidden; background: transparent; font: 600 17px/1.35 Barlow, system-ui, sans-serif; }
-#box { --c: #38e1c6; --bg: #161a24; --fg: #fff; --rule: #ffffff26; box-sizing: border-box; width: 400px; padding: 12px 16px; border-left: 8px solid var(--c); background: var(--bg); color: var(--fg); }
-#box[data-theme="terang"] { --bg: #fff; --fg: #14171f; --rule: #14171f26; }
-#box[data-theme="minimal"] { --bg: transparent; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
-.head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-#name { font-size: 23px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#game { font-size: 15px; opacity: .75; white-space: nowrap; }
-.main { display: flex; gap: 12px; align-items: center; margin: 4px 0; }
-#icon { width: 92px; height: 92px; object-fit: contain; }
-[data-theme="minimal"] #icon { display: none; }
+#box { --c: #38e1c6; --bg: #161a24; --fg: #fff; --r: 0px; box-sizing: border-box; width: 400px; padding: 14px 20px; border-left: 5px solid var(--c); border-radius: var(--r); background: var(--bg); color: var(--fg); }
+#box.nobar { border-left: 0; }
+#box.clear { text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.head { display: flex; justify-content: space-between; gap: 10px; }
+#name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#game { white-space: nowrap; }
+.main { display: flex; gap: 14px; align-items: center; margin: 8px 0; }
+#icon { width: 64px; height: 64px; object-fit: contain; }
+#box:not(.icon) #icon { display: none; }
 .body { min-width: 0; }
-#rank, #starline b, .wl b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; }
-#rank { font-size: 42px; line-height: 1.05; }
-#starline b { font-size: 44px; line-height: 1; }
-#starline span { font: 600 24px 'Barlow Condensed', sans-serif; opacity: .75; }
-progress { display: block; width: 100%; height: 8px; margin: 4px 0 8px; border: 0; appearance: none; background: var(--rule); }
-progress::-webkit-progress-bar { background: var(--rule); }
+#rank { font: 700 42px/1.1 'Barlow Condensed', sans-serif; color: var(--c); }
+progress { display: block; width: 100%; height: 7px; margin: 10px 0; border: 0; border-radius: 9px; overflow: hidden; appearance: none; background: #8884; }
+progress::-webkit-progress-bar { background: #8884; }
 progress::-webkit-progress-value { background: var(--c); }
-.wl { display: flex; gap: 20px; font-weight: 400; }
-.wl b { font-size: 22px; }
-.chips { display: flex; flex-wrap: wrap; column-gap: 16px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
-.chips:not(:has(div:not(:empty))) { display: none; }
+.wl { display: flex; justify-content: space-between; }
+.chips { display: flex; flex-wrap: wrap; column-gap: 16px; margin-top: 8px; font-weight: 400; }
 #counterTitle { margin-top: 10px; }
 ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
-#credit { margin-top: 8px; font-size: 12px; font-weight: 400; opacity: .7; }
+#credit { margin-top: 8px; font-size: 11px; font-weight: 400; opacity: .6; }
 #credit:empty, #counterTitle:empty, ul:empty, .chips div:empty { display: none; }
 [hidden] { display: none !important; }
-
-/* Tampilan kartu */
-#box { position: relative; overflow: hidden; padding: 14px 18px 12px; border: 2px solid var(--c); border-radius: 18px; }
-#box::before { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, var(--c), transparent 60%); opacity: .16; pointer-events: none; }
-#box > * { position: relative; }
-#name { font-size: 22px; }
-#game { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 2px 9px; border: 1px solid var(--rule); border-radius: 99px; }
-.main { gap: 16px; margin: 8px 0; }
-#icon { width: 100px; height: 100px; filter: drop-shadow(0 4px 8px #0008); }
-#rank { font-size: 44px; text-transform: uppercase; }
-#starline b { font-size: 46px; }
-#stars { display: inline-block; color: var(--c); }
-progress { height: 10px; margin: 0 0 10px; border-radius: 99px; overflow: hidden; }
-progress::-webkit-progress-bar { border-radius: 99px; }
-progress::-webkit-progress-value { border-radius: 99px; }
-.chips { justify-content: center; font-size: 16px; margin-top: 0; padding-top: 8px; }
-#credit { margin-top: 4px; font-size: 11px; text-align: center; opacity: .55; }
-[data-theme="terang"] #stars { color: var(--fg); }
-[data-theme="minimal"] { border-color: transparent; }
-[data-theme="minimal"]::before { display: none; }
-#stars::before { content: ""; display: inline-block; width: 46px; height: 46px; margin-right: 8px; vertical-align: -8px; background: url(/star.svg) center / contain no-repeat; filter: drop-shadow(0 2px 3px #0009); }

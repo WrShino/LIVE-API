@@ -42,7 +42,7 @@
     <div class="cols">
       <div><h3>Data rank</h3><p>Rank, bintang, menang dan kalah, serta peringkat global, sesuai yang disediakan tiap game.</p></div>
       <div><h3>Saran lawan</h3><p>Daftar pendek berisi hero atau item penangkal di bawah kartu rank.</p></div>
-      <div><h3>Tiga gaya kartu</h3><p>Gelap, terang, atau polos. Pergantian gaya langsung terlihat di OBS.</p></div>
+      <div><h3>30 tema kartu</h3><p>Pilih tema siap pakai atau buat sendiri. Pergantian gaya langsung terlihat di OBS.</p></div>
     </div>
     <p class="games"><b>Otomatis:</b> Mobile Legends, Dota 2, PUBG (PC/Konsol), CS2 (FACEIT), Clash Royale, dan Brawl Stars, tergantung pengaturan server. Game lain bisa diisi manual.</p>
   </div></div>
@@ -177,11 +177,12 @@
         <h1>Tampilan</h1>
         <p class="lead">Pilih gaya kartu. OBS berubah sendiri, tidak perlu dipasang ulang.</p>
         <fieldset><legend>Gaya kartu</legend>
-          <div id="theme" class="choices tall">
-            <label><input type="radio" name="theme" value="neon"><span><b>Gelap</b> Untuk kebanyakan game.</span></label>
-            <label><input type="radio" name="theme" value="terang"><span><b>Terang</b> Untuk latar game yang gelap.</span></label>
-            <label><input type="radio" name="theme" value="minimal"><span><b>Polos</b> Tanpa lambang, latar tembus.</span></label>
-          </div>
+          <div id="theme" class="choices"></div>
+        </fieldset>
+        <fieldset id="custom"><legend>Tema sendiri</legend>
+          <p><label>Latar <input type="color" name="bg" value="#161a24"></label> <label>Teks <input type="color" name="fg" value="#ffffff"></label> <label>Aksen <input type="color" name="accent" value="#c58cff"></label></p>
+          <p><label><input type="checkbox" name="rankColor" checked> Aksen ikuti warna rank</label> <label><input type="checkbox" name="bar" checked> Garis kiri</label> <label><input type="checkbox" name="icon"> Ikon rank</label></p>
+          <p><label>Kepekatan latar <input type="range" name="opacity" min="0" max="100" value="100"></label> <label>Sudut bulat <input type="range" name="radius" min="0" max="30" value="0"></label></p>
         </fieldset>
       </section>
 
@@ -218,4 +219,5 @@
   </div>
 </div>
 <div id="msg" role="status"></div>
-<script src="/app.js"></script>
+<script src="/themes.js?v=5"></script>
+<script src="/app.js?v=5"></script>

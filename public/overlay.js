@@ -14,16 +14,28 @@ function animateStars(diff) {
   tag.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: `translateY(${diff > 0 ? -28 : 28}px)` }], { duration: 1600, fill: 'forwards' }).onfinish = () => tag.remove();
 }
 
+function applyTheme(s, rankColor) {
+  const preset = THEMES.find((t) => t[0] === s.theme) || THEMES[0];
+  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 0, bar: true, icon: false };
+  const box = $('box');
+  box.style.setProperty('--bg', t.bg + Math.round(t.opacity * 2.55).toString(16).padStart(2, '0'));
+  box.style.setProperty('--fg', t.fg);
+  box.style.setProperty('--c', t.accent || rankColor);
+  box.style.setProperty('--r', t.radius + 'px');
+  box.classList.toggle('nobar', !t.bar);
+  box.classList.toggle('icon', t.icon);
+  box.classList.toggle('clear', t.opacity < 40);
+}
+
 function render(s) {
   for (const k of ['game', 'name', 'rank', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'credit']) {
     $(k).textContent = s[k] ? ($(k).dataset.label || '') + s[k] : '';
   }
   $('icon').hidden = !s.rankIcon;
   if (s.rankIcon) $('icon').src = s.rankIcon;
-  $('box').dataset.theme = s.theme;
-  $('box').style.setProperty('--c', (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1]);
+  applyTheme(s, (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1]);
   const hasStars = s.stars !== '' && s.stars != null; // 0 bintang tetap ditampilkan
-  $('stars').textContent = hasStars ? s.stars : '';
+  $('stars').textContent = hasStars ? '★ ' + s.stars : '';
   $('starsMax').textContent = s.starsMax && '/ ' + s.starsMax;
   $('starline').hidden = !hasStars;
   const done = parseFloat(s.stars) / parseFloat(s.starsMax);

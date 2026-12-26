@@ -23,6 +23,17 @@ const run = (fn) => async (event) => {
   try { await fn(); } catch (e) { say(e.message, true); if (e.status === 401) showLogin(); }
 };
 
+// Pilihan tema dibuat dari themes.js.
+for (const [id, name, bg, fg, accent] of [...THEMES, ['custom', 'Buat sendiri', '#ffffff', '#14171f', '']]) {
+  const label = document.createElement('label');
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'theme', value: id });
+  const span = Object.assign(document.createElement('span'), { textContent: name });
+  Object.assign(span.style, { background: bg, color: fg, borderBottom: `4px solid ${accent || '#c58cff'}` });
+  label.append(input, span);
+  $('theme').append(label);
+}
+const custom = (k) => $('custom').querySelector(`[name=${k}]`);
+
 function show(overlay) {
   current = overlay;
   $('url').value = overlay.url;
@@ -31,6 +42,14 @@ function show(overlay) {
   $('ctitle').value = overlay.data.counterTitle;
   $('clist').value = overlay.data.counters.join('\n');
   document.querySelector(`[name=theme][value="${overlay.data.theme}"]`).checked = true;
+  const s = overlay.data.style;
+  if (s) {
+    for (const k of ['bg', 'fg', 'opacity', 'radius']) custom(k).value = s[k];
+    if (s.accent) custom('accent').value = s.accent;
+    custom('rankColor').checked = !s.accent;
+    custom('bar').checked = s.bar;
+    custom('icon').checked = s.icon;
+  }
   showSource();
   showEmpty();
 }
@@ -160,6 +179,13 @@ $('clear').onclick = run(async () => {
 $('cshow').onclick = run(() => save({ counterTitle: $('ctitle').value, counters: $('clist').value.split('\n').map((s) => s.trim()).filter(Boolean) }, 'Saran tampil.'));
 $('chide').onclick = run(() => save({ counterTitle: '', counters: [] }, 'Saran disembunyikan.'));
 $('theme').onchange = run(() => save({ theme: document.querySelector('[name=theme]:checked').value }, 'Gaya kartu diganti.'));
+$('custom').onchange = run(() => {
+  document.querySelector('[name=theme][value=custom]').checked = true;
+  return save({ theme: 'custom', style: {
+    bg: custom('bg').value, fg: custom('fg').value, accent: custom('rankColor').checked ? '' : custom('accent').value,
+    opacity: +custom('opacity').value, radius: +custom('radius').value, bar: custom('bar').checked, icon: custom('icon').checked,
+  } }, 'Tema sendiri diterapkan.');
+});
 $('copy').onclick = run(async () => {
   try { await navigator.clipboard.writeText(current.url); say('Alamat tersalin.'); }
   catch { $('url').type = 'text'; $('url').select(); say('Tekan Ctrl+C untuk menyalin.'); }

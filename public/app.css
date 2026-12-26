@@ -110,3 +110,7 @@ footer .brand { color: #fff; } footer p { margin: 4px 0; }
   main { padding: 20px; min-height: 0; }
   .top, .tabs { padding-left: 14px; padding-right: 14px; }
 }
+
+#theme span { min-width: 86px; text-align: center; }
+#theme input:checked + span { outline: 3px solid var(--action); }
+#custom label { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }

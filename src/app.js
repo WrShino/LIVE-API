@@ -263,7 +263,10 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     return view(await byId(row.id));
   });
 
-  app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').sendFile('overlay.html'));
+  // Nomor versi berganti tiap server dijalankan ulang, jadi CSS/JS lama tidak dipakai lagi.
+  const overlayHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'overlay.html'), 'utf8')
+    .replace(/\.(css|js)(\?v=[^"]*)?"/g, `.$1?v=${Date.now()}"`);
+  app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').type('text/html').send(overlayHtml));
 
   app.get('/o/:token/events', async (req, reply) => {
     const [row] = await db.query('SELECT id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
