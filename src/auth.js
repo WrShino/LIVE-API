@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const { randomToken, sha256 } = require('./security');
 
 const PROVIDERS = {
@@ -25,14 +26,13 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
   const limit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
 
   async function startSession(reply, provider, { id, name }) {
-    const [user] = await db.query(
-      `INSERT INTO users (provider, provider_id, name) VALUES ($1, $2, $3)
-       ON CONFLICT (provider, provider_id) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-      [provider, String(id), String(name || 'Pemain').slice(0, 80)],
-    );
+    const providerId = String(id), shown = String(name || 'Pemain').slice(0, 80);
+    await db.query('INSERT INTO users (id, provider, provider_id, name) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = ?',
+      [randomUUID(), provider, providerId, shown, shown]);
+    const [user] = await db.query('SELECT id FROM users WHERE provider = ? AND provider_id = ?', [provider, providerId]);
     const token = randomToken();
-    await db.query('DELETE FROM sessions WHERE expires_at < now()');
-    await db.query(`INSERT INTO sessions VALUES ($1, $2, now() + interval '${SESSION_DAYS} days')`, [sha256(token), user.id]);
+    await db.query('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
+    await db.query(`INSERT INTO sessions VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ${SESSION_DAYS} DAY)`, [sha256(token), user.id]);
     reply.setCookie('sid', token, cookie(SESSION_DAYS * 86400));
     return reply.redirect('/');
   }
@@ -88,7 +88,7 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
   }
 
   app.post('/auth-logout', async (req, reply) => {
-    if (req.cookies.sid) await db.query('DELETE FROM sessions WHERE token_hash = $1', [sha256(req.cookies.sid)]);
+    if (req.cookies.sid) await db.query('DELETE FROM sessions WHERE token_hash = ?', [sha256(req.cookies.sid)]);
     reply.clearCookie('sid', { path: '/' });
     return { ok: true };
   });

@@ -6,7 +6,7 @@ const { createProviders } = require('./src/providers');
 
 // mode langsung: tidak ada satu pun request ke Rone
 async function testDirect() {
-  assert.throws(() => loadConfig({ APP_SECRET: 'x', ML_INFO_URL: 'http://a.test' }), /ML_INFO_URL/);
+  assert.throws(() => loadConfig({ DATABASE_URL: 'mysql://x', APP_SECRET: 'x', ML_INFO_URL: 'http://a.test' }), /ML_INFO_URL/);
   const calls = [];
   const fetch = async (url, opts) => {
     calls.push({ url, ...opts });
@@ -71,10 +71,16 @@ async function login(app, id) {
     entry('https://m.test/a', 'roleId=1&zoneId=2'), entry('https://m.test/b', 'roleId=1&zoneId=2&vc=3'),
     entry('https://m.test/c?x=1', '', { Authorization: 'rahasia', 'x-actid': '7' }),
   ] } }), { ML_LOGIN_URL: 'https://m.test/b', ML_INFO_URL: 'https://m.test/c', ML_ACTID: '7', ML_APPID: '' });
-  assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id' }), /APP_SECRET/);
-  assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'x', DEV_LOGIN: '1' }).devLogin, false);
+  assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id', DATABASE_URL: 'mysql://x' }), /APP_SECRET/);
+  assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'mysql://x', DEV_LOGIN: '1' }).devLogin, false);
 
-  const db = await openDb({});
+  // Tes menghapus semua tabel, jadi hanya mau database yang namanya berakhiran _test.
+  const databaseUrl = process.env.TEST_DATABASE_URL || 'mysql://overlay:overlay@127.0.0.1:3306/overlay_test';
+  assert(new URL(databaseUrl).pathname.endsWith('_test'), 'TEST_DATABASE_URL harus database berakhiran _test');
+  const wipe = await openDb({ databaseUrl });
+  for (const table of ['sessions', 'overlays', 'users']) await wipe.query(`DROP TABLE ${table}`);
+  await wipe.close();
+  const db = await openDb({ databaseUrl });
   const app = await buildApp({ db, config, fetch: fakeFetch });
   const req = (method, url, cookies, payload, origin = base) => app.inject({ method, url, cookies, payload, headers: { origin } });
 
@@ -134,14 +140,14 @@ async function login(app, id) {
   assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '1', '5', '188', '91']);
   assert.strictEqual(linked.data.info, 'Tertinggi: Mythical Honor');
   assert(linked.data.credit.includes('Rone') && !JSON.stringify(linked).includes('token-rahasia'));
-  const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = $1', [mine.id]))[0]);
+  const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = ?', [mine.id]))[0]);
   assert(!stored.includes('token-rahasia') && !stored.includes('1234'), 'token terenkripsi, kode tidak disimpan');
 
   // penyegaran otomatis hanya untuk overlay yang sedang dibuka, dan hanya setelah 5 menit
   const live = await fetch(`http://127.0.0.1:${app.server.address().port}${new URL(linked.url).pathname}/events`);
   mlLevel = 170;
   await app.refreshDue();
-  const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = $1', [mine.id]))[0];
+  const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = ?', [mine.id]))[0];
   assert.strictEqual((await rankNow()).data.rank, 'Legend IV');
   await app.refreshDue(Date.now() + 6 * 60000);
   assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon.startsWith('https://wsrv.nl/')], ['Mythical Honor', '34', true]);
@@ -166,11 +172,12 @@ async function login(app, id) {
 
   assert.strictEqual((await req('DELETE', '/api/v1/me', a)).statusCode, 200);
   assert.strictEqual((await app.inject({ url: '/api/v1/me', cookies: a })).statusCode, 401);
-  assert.strictEqual((await db.query('SELECT count(*)::int AS n FROM overlays'))[0].n, 0);
+  assert.strictEqual((await db.query('SELECT count(*) AS n FROM overlays'))[0].n, 0);
 
   for (const url of ['/', '/otomatis', '/obs', '/akun', '/fonts.css', '/fonts/barlow-latin-400-normal.woff2', '/app.js', '/app.css', '/overlay.js', '/overlay.css', '/health', new URL(next.url).pathname]) {
     assert.strictEqual((await app.inject(url)).statusCode, 200, url);
   }
+  app.server.closeAllConnections(); // koneksi sisa dari fetch tes membuat close() menunggu lama
   await app.close();
   await db.close();
   console.log('Semua tes lulus');

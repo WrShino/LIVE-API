@@ -5,7 +5,7 @@ services:
     environment:
       BASE_URL: ${BASE_URL}
       APP_SECRET: ${APP_SECRET}
-      DATABASE_URL: postgres://overlay:${POSTGRES_PASSWORD}@db:5432/overlay
+      DATABASE_URL: mysql://overlay:${MYSQL_PASSWORD}@db:3306/overlay
       TRUST_PROXY: "1"
       CONTACT: ${CONTACT}
       ML_OFF: ${ML_OFF}
@@ -26,18 +26,19 @@ services:
       db:
         condition: service_healthy
   db:
-    image: postgres:17-alpine
+    image: mysql:8.4
     restart: unless-stopped
     environment:
-      POSTGRES_USER: overlay
-      POSTGRES_DB: overlay
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MYSQL_USER: overlay
+      MYSQL_DATABASE: overlay
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "overlay"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u overlay -p$$MYSQL_PASSWORD"]
       interval: 5s
-      retries: 10
+      retries: 30
   web:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -50,5 +51,5 @@ services:
     depends_on:
       - app
 volumes:
-  pgdata:
+  mysqldata:
   caddy:

@@ -9,26 +9,28 @@ lewat alamat rahasia. Perubahan muncul langsung di layar.
 2. Klik dua kali `MULAI.bat`, lalu buka http://localhost:3000 (jangan 127.0.0.1).
 3. Tekan **Masuk (mode coba di komputer ini)**.
 
-Data tersimpan di folder `data`. Mode coba hanya bisa aktif di localhost.
+Perlu MySQL 8 atau MariaDB, dan `DATABASE_URL` di `.env`. Mode coba hanya bisa aktif di localhost.
 
 ## Pasang untuk umum (server Linux)
 
 Perlu: VPS dengan Docker, domain yang sudah diarahkan ke VPS, port 80 dan 443 terbuka.
 
 1. Salin `.env.example` menjadi `.env` dan isi semuanya. Untuk `APP_SECRET`: `openssl rand -hex 32`.
-   `POSTGRES_PASSWORD` pakai huruf dan angka saja.
+   `MYSQL_PASSWORD` pakai huruf dan angka saja.
 2. Buat kunci masuk Google dan/atau Discord (petunjuk ada di `.env.example`).
 3. `docker compose up -d --build`
 4. Cek `https://domain-anda/health` menjawab `{"ok":true}`.
 
 Cadangan database (jadwalkan harian):
 
-    docker compose exec -T db pg_dump -U overlay overlay > cadangan.sql
+    docker compose exec -T db sh -c 'mysqldump --no-tablespaces -u overlay -p"$MYSQL_PASSWORD" overlay' > cadangan.sql
 
 ## Tes
 
     npm install
     npm test
+
+Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overlay`; ganti lewat `TEST_DATABASE_URL`.
 
 ## Rank otomatis
 

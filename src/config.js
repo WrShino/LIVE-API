@@ -14,8 +14,9 @@ function loadConfig(env = process.env) {
   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl);
   const dataDir = env.DATA_DIR || path.join(__dirname, '..', 'data');
   let secret = env.APP_SECRET;
-  if (!local && (!secret || secret.length < 32 || !env.DATABASE_URL)) {
-    throw new Error('Server publik wajib mengisi APP_SECRET (minimal 32 karakter) dan DATABASE_URL.');
+  if (!env.DATABASE_URL?.startsWith('mysql://')) throw new Error('Isi DATABASE_URL, contoh: mysql://overlay:sandi@localhost:3306/overlay');
+  if (!local && (!secret || secret.length < 32)) {
+    throw new Error('Server publik wajib mengisi APP_SECRET (minimal 32 karakter).');
   }
   if (!secret) {
     // Coba lokal: buat sekali lalu simpan, supaya alamat overlay tetap sama setelah restart.
@@ -28,7 +29,6 @@ function loadConfig(env = process.env) {
     port, baseUrl, secret, local,
     host: env.HOST || (local ? '127.0.0.1' : '0.0.0.0'),
     databaseUrl: env.DATABASE_URL,
-    dataDir: path.join(dataDir, 'db'),
     trustProxy: env.TRUST_PROXY ? +env.TRUST_PROXY : false,
     devLogin: local && env.DEV_LOGIN === '1',
     contact: env.CONTACT,

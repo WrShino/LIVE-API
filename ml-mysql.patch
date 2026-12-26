@@ -1,0 +1,877 @@
+diff --git a/.env.example b/.env.example
+index 771b4f7..5e48240 100644
+--- a/.env.example
++++ b/.env.example
+@@ -6,7 +6,9 @@ BASE_URL=https://overlay.contoh.id
+ DOMAIN=overlay.contoh.id
+ # Acak, minimal 32 karakter. Jangan diganti setelah dipakai: alamat overlay lama jadi tidak terbaca.
+ APP_SECRET=
+-POSTGRES_PASSWORD=
++MYSQL_PASSWORD=
++# Tanpa Docker: alamat MySQL/MariaDB (dengan Docker diisi otomatis)
++DATABASE_URL=mysql://overlay:sandi@localhost:3306/overlay
+ 
+ # Cara menghubungi Anda (email), ikut dikirim ke Rone Arena sesuai aturannya
+ CONTACT=
+diff --git a/README.md b/README.md
+index 6b3e3b9..7661d09 100644
+--- a/README.md
++++ b/README.md
+@@ -9,27 +9,29 @@ lewat alamat rahasia. Perubahan muncul langsung di layar.
+ 2. Klik dua kali `MULAI.bat`, lalu buka http://localhost:3000 (jangan 127.0.0.1).
+ 3. Tekan **Masuk (mode coba di komputer ini)**.
+ 
+-Data tersimpan di folder `data`. Mode coba hanya bisa aktif di localhost.
++Perlu MySQL 8 atau MariaDB, dan `DATABASE_URL` di `.env`. Mode coba hanya bisa aktif di localhost.
+ 
+ ## Pasang untuk umum (server Linux)
+ 
+ Perlu: VPS dengan Docker, domain yang sudah diarahkan ke VPS, port 80 dan 443 terbuka.
+ 
+ 1. Salin `.env.example` menjadi `.env` dan isi semuanya. Untuk `APP_SECRET`: `openssl rand -hex 32`.
+-   `POSTGRES_PASSWORD` pakai huruf dan angka saja.
++   `MYSQL_PASSWORD` pakai huruf dan angka saja.
+ 2. Buat kunci masuk Google dan/atau Discord (petunjuk ada di `.env.example`).
+ 3. `docker compose up -d --build`
+ 4. Cek `https://domain-anda/health` menjawab `{"ok":true}`.
+ 
+ Cadangan database (jadwalkan harian):
+ 
+-    docker compose exec -T db pg_dump -U overlay overlay > cadangan.sql
++    docker compose exec -T db sh -c 'mysqldump --no-tablespaces -u overlay -p"$MYSQL_PASSWORD" overlay' > cadangan.sql
+ 
+ ## Tes
+ 
+     npm install
+     npm test
+ 
++Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overlay`; ganti lewat `TEST_DATABASE_URL`.
++
+ ## Rank otomatis
+ 
+ | Game | Sumber | Perlu |
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 8f9d16d..da72a62 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -5,7 +5,7 @@ services:
+     environment:
+       BASE_URL: ${BASE_URL}
+       APP_SECRET: ${APP_SECRET}
+-      DATABASE_URL: postgres://overlay:${POSTGRES_PASSWORD}@db:5432/overlay
++      DATABASE_URL: mysql://overlay:${MYSQL_PASSWORD}@db:3306/overlay
+       TRUST_PROXY: "1"
+       CONTACT: ${CONTACT}
+       ML_OFF: ${ML_OFF}
+@@ -26,18 +26,19 @@ services:
+       db:
+         condition: service_healthy
+   db:
+-    image: postgres:17-alpine
++    image: mysql:8.4
+     restart: unless-stopped
+     environment:
+-      POSTGRES_USER: overlay
+-      POSTGRES_DB: overlay
+-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
++      MYSQL_USER: overlay
++      MYSQL_DATABASE: overlay
++      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
++      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+     volumes:
+-      - pgdata:/var/lib/postgresql/data
++      - mysqldata:/var/lib/mysql
+     healthcheck:
+-      test: ["CMD", "pg_isready", "-U", "overlay"]
++      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u overlay -p$$MYSQL_PASSWORD"]
+       interval: 5s
+-      retries: 10
++      retries: 30
+   web:
+     image: caddy:2-alpine
+     restart: unless-stopped
+@@ -50,5 +51,5 @@ services:
+     depends_on:
+       - app
+ volumes:
+-  pgdata:
++  mysqldata:
+   caddy:
+diff --git a/package-lock.json b/package-lock.json
+index 025e0fb..1926821 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,23 +8,16 @@
+       "name": "overlay-publik",
+       "version": "1.0.0",
+       "dependencies": {
+-        "@electric-sql/pglite": "^0.6.4",
+         "@fastify/cookie": "^11.1.6",
+         "@fastify/rate-limit": "^11.3.1",
+         "@fastify/static": "^11.0.0",
+         "fastify": "^5.12.10",
+-        "pg": "^8.23.1"
++        "mysql2": "^3.27.0"
+       },
+       "engines": {
+         "node": ">=22.9"
+       }
+     },
+-    "node_modules/@electric-sql/pglite": {
+-      "version": "0.6.4",
+-      "resolved": "https://registry.npmjs.org/@electric-sql/pglite/-/pglite-0.6.4.tgz",
+-      "integrity": "sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==",
+-      "license": "Apache-2.0"
+-    },
+     "node_modules/@fastify/accept-negotiator": {
+       "version": "2.1.4",
+       "resolved": "https://registry.npmjs.org/@fastify/accept-negotiator/-/accept-negotiator-2.1.4.tgz",
+@@ -279,6 +272,16 @@
+       "integrity": "sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==",
+       "license": "MIT"
+     },
++    "node_modules/@types/node": {
++      "version": "26.6.12",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
++      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "undici-types": "~8.9.0"
++      }
++    },
+     "node_modules/abstract-logging": {
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/abstract-logging/-/abstract-logging-2.0.1.tgz",
+@@ -363,6 +366,15 @@
+         "fastq": "^1.17.1"
+       }
+     },
++    "node_modules/aws-ssl-profiles": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/aws-ssl-profiles/-/aws-ssl-profiles-1.1.2.tgz",
++      "integrity": "sha512-NZKeq9AfyQvEeNlN0zSYAaWrmBffJh3IELMZfRpJVWgrpEbtEpnjvzqBPf+mxoI287JohRDoa+/nsfqqiZmF6g==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 6.0.0"
++      }
++    },
+     "node_modules/balanced-match": {
+       "version": "4.0.4",
+       "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
+@@ -567,6 +579,15 @@
+         "node": ">=20"
+       }
+     },
++    "node_modules/generate-function": {
++      "version": "2.3.1",
++      "resolved": "https://registry.npmjs.org/generate-function/-/generate-function-2.3.1.tgz",
++      "integrity": "sha512-eeB5GfMNeevm/GRYq20ShmsaGcmI81kIX2K9XQx5miC8KdHaC6Jm0qQ8ZNeGOi7wYB8OsdxKs+Y2oVuTFuVwKQ==",
++      "license": "MIT",
++      "dependencies": {
++        "is-property": "^1.0.2"
++      }
++    },
+     "node_modules/glob": {
+       "version": "14.0.9",
+       "resolved": "https://registry.npmjs.org/glob/-/glob-14.0.9.tgz",
+@@ -604,6 +625,22 @@
+         "url": "https://opencollective.com/express"
+       }
+     },
++    "node_modules/iconv-lite": {
++      "version": "0.7.3",
++      "resolved": "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.3.tgz",
++      "integrity": "sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==",
++      "license": "MIT",
++      "dependencies": {
++        "safer-buffer": ">= 2.1.2 < 3.0.0"
++      },
++      "engines": {
++        "node": ">=0.10.0"
++      },
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/express"
++      }
++    },
+     "node_modules/inherits": {
+       "version": "2.0.4",
+       "resolved": "https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz",
+@@ -628,6 +665,12 @@
+         "node": ">= 10"
+       }
+     },
++    "node_modules/is-property": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/is-property/-/is-property-1.0.2.tgz",
++      "integrity": "sha512-Ks/IoX00TtClbGQr4TWXemAnktAQvYB7HzcCxDGqEZU6oCmb2INHuOoKxbtR+HFkmYWBKv/dOZtGRiAjDhj92g==",
++      "license": "MIT"
++    },
+     "node_modules/json-schema-ref-resolver": {
+       "version": "3.0.1",
+       "resolved": "https://registry.npmjs.org/json-schema-ref-resolver/-/json-schema-ref-resolver-3.0.1.tgz",
+@@ -675,6 +718,12 @@
+         "set-cookie-parser": "^4.0.0"
+       }
+     },
++    "node_modules/long": {
++      "version": "5.3.2",
++      "resolved": "https://registry.npmjs.org/long/-/long-5.3.2.tgz",
++      "integrity": "sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==",
++      "license": "Apache-2.0"
++    },
+     "node_modules/lru-cache": {
+       "version": "11.6.8",
+       "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.8.tgz",
+@@ -684,6 +733,21 @@
+         "node": "20 || >=22"
+       }
+     },
++    "node_modules/lru.min": {
++      "version": "1.1.5",
++      "resolved": "https://registry.npmjs.org/lru.min/-/lru.min-1.1.5.tgz",
++      "integrity": "sha512-5J9ysMYUpYIg9RF2vJpy9SinEmSviFSe0GyPpCQ4L5QSkLAgeLXlTAOu2ZwWUU5m+0SBl6gUU1R1ZQB3aKypfA==",
++      "license": "MIT",
++      "engines": {
++        "bun": ">=1.0.0",
++        "deno": ">=1.30.0",
++        "node": ">=8.0.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/wellwelwel"
++      }
++    },
+     "node_modules/mime": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/mime/-/mime-3.0.0.tgz",
+@@ -721,6 +785,26 @@
+         "node": ">=16 || 14 >=14.17"
+       }
+     },
++    "node_modules/mysql2": {
++      "version": "3.27.0",
++      "resolved": "https://registry.npmjs.org/mysql2/-/mysql2-3.27.0.tgz",
++      "integrity": "sha512-KpQtTHxL5zxnAgkxeTGxqD7IJozLIXleWLXw814ic07jY/+1N6r2CFjdvzdwGmN8hmKRbkFzWSPigEhpubliLw==",
++      "license": "MIT",
++      "dependencies": {
++        "aws-ssl-profiles": "^1.1.2",
++        "generate-function": "^2.3.1",
++        "iconv-lite": "^0.7.3",
++        "long": "^5.3.2",
++        "lru.min": "^1.1.5",
++        "sql-escaper": "^1.10.0"
++      },
++      "engines": {
++        "node": ">= 8.0"
++      },
++      "peerDependencies": {
++        "@types/node": ">= 8"
++      }
++    },
+     "node_modules/on-exit-leak-free": {
+       "version": "2.1.2",
+       "resolved": "https://registry.npmjs.org/on-exit-leak-free/-/on-exit-leak-free-2.1.2.tgz",
+@@ -746,95 +830,6 @@
+         "url": "https://github.com/sponsors/isaacs"
+       }
+     },
+-    "node_modules/pg": {
+-      "version": "8.23.1",
+-      "resolved": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz",
+-      "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "pg-connection-string": "^2.14.1",
+-        "pg-pool": "^3.14.0",
+-        "pg-protocol": "^1.16.1",
+-        "pg-types": "2.2.0",
+-        "pgpass": "1.0.5"
+-      },
+-      "engines": {
+-        "node": ">= 16.0.0"
+-      },
+-      "optionalDependencies": {
+-        "pg-cloudflare": "^1.4.1"
+-      },
+-      "peerDependencies": {
+-        "pg-native": ">=3.0.1"
+-      },
+-      "peerDependenciesMeta": {
+-        "pg-native": {
+-          "optional": true
+-        }
+-      }
+-    },
+-    "node_modules/pg-cloudflare": {
+-      "version": "1.4.1",
+-      "resolved": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz",
+-      "integrity": "sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==",
+-      "license": "MIT",
+-      "optional": true
+-    },
+-    "node_modules/pg-connection-string": {
+-      "version": "2.14.1",
+-      "resolved": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz",
+-      "integrity": "sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA==",
+-      "license": "MIT"
+-    },
+-    "node_modules/pg-int8": {
+-      "version": "1.0.1",
+-      "resolved": "https://registry.npmjs.org/pg-int8/-/pg-int8-1.0.1.tgz",
+-      "integrity": "sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw==",
+-      "license": "ISC",
+-      "engines": {
+-        "node": ">=4.0.0"
+-      }
+-    },
+-    "node_modules/pg-pool": {
+-      "version": "3.14.0",
+-      "resolved": "https://registry.npmjs.org/pg-pool/-/pg-pool-3.14.0.tgz",
+-      "integrity": "sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw==",
+-      "license": "MIT",
+-      "peerDependencies": {
+-        "pg": ">=8.0"
+-      }
+-    },
+-    "node_modules/pg-protocol": {
+-      "version": "1.16.1",
+-      "resolved": "https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.1.tgz",
+-      "integrity": "sha512-p9VOFMiHB/ZbJATetbg+99PxssTVSQRnyuPSQ67mN1+1KBOjZaZ83ZQzltnxPhJwSsC3nwVjJ10DVJlerbFzLg==",
+-      "license": "MIT"
+-    },
+-    "node_modules/pg-types": {
+-      "version": "2.2.0",
+-      "resolved": "https://registry.npmjs.org/pg-types/-/pg-types-2.2.0.tgz",
+-      "integrity": "sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "pg-int8": "1.0.1",
+-        "postgres-array": "~2.0.0",
+-        "postgres-bytea": "~1.0.0",
+-        "postgres-date": "~1.0.4",
+-        "postgres-interval": "^1.1.0"
+-      },
+-      "engines": {
+-        "node": ">=4"
+-      }
+-    },
+-    "node_modules/pgpass": {
+-      "version": "1.0.5",
+-      "resolved": "https://registry.npmjs.org/pgpass/-/pgpass-1.0.5.tgz",
+-      "integrity": "sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "split2": "^4.1.0"
+-      }
+-    },
+     "node_modules/pino": {
+       "version": "10.4.0",
+       "resolved": "https://registry.npmjs.org/pino/-/pino-10.4.0.tgz",
+@@ -872,45 +867,6 @@
+       "integrity": "sha512-BndPH67/JxGExRgiX1dX0w1FvZck5Wa4aal9198SrRhZjH3GxKQUKIBnYJTdj2HDN3UQAS06HlfcSbQj2OHmaw==",
+       "license": "MIT"
+     },
+-    "node_modules/postgres-array": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/postgres-array/-/postgres-array-2.0.0.tgz",
+-      "integrity": "sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA==",
+-      "license": "MIT",
+-      "engines": {
+-        "node": ">=4"
+-      }
+-    },
+-    "node_modules/postgres-bytea": {
+-      "version": "1.0.1",
+-      "resolved": "https://registry.npmjs.org/postgres-bytea/-/postgres-bytea-1.0.1.tgz",
+-      "integrity": "sha512-5+5HqXnsZPE65IJZSMkZtURARZelel2oXUEO8rH83VS/hxH5vv1uHquPg5wZs8yMAfdv971IU+kcPUczi7NVBQ==",
+-      "license": "MIT",
+-      "engines": {
+-        "node": ">=0.10.0"
+-      }
+-    },
+-    "node_modules/postgres-date": {
+-      "version": "1.0.7",
+-      "resolved": "https://registry.npmjs.org/postgres-date/-/postgres-date-1.0.7.tgz",
+-      "integrity": "sha512-suDmjLVQg78nMK2UZ454hAG+OAW+HQPZ6n++TNDUX+L0+uUlLywnoxJKDou51Zm+zTCjrCl0Nq6J9C5hP9vK/Q==",
+-      "license": "MIT",
+-      "engines": {
+-        "node": ">=0.10.0"
+-      }
+-    },
+-    "node_modules/postgres-interval": {
+-      "version": "1.2.0",
+-      "resolved": "https://registry.npmjs.org/postgres-interval/-/postgres-interval-1.2.0.tgz",
+-      "integrity": "sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "xtend": "^4.0.0"
+-      },
+-      "engines": {
+-        "node": ">=0.10.0"
+-      }
+-    },
+     "node_modules/process-warning": {
+       "version": "5.1.1",
+       "resolved": "https://registry.npmjs.org/process-warning/-/process-warning-5.1.1.tgz",
+@@ -1004,6 +960,12 @@
+         "node": ">=10"
+       }
+     },
++    "node_modules/safer-buffer": {
++      "version": "2.1.2",
++      "resolved": "https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz",
++      "integrity": "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==",
++      "license": "MIT"
++    },
+     "node_modules/secure-json-parse": {
+       "version": "4.1.1",
+       "resolved": "https://registry.npmjs.org/secure-json-parse/-/secure-json-parse-4.1.1.tgz",
+@@ -1062,6 +1024,21 @@
+         "node": ">= 10.x"
+       }
+     },
++    "node_modules/sql-escaper": {
++      "version": "1.10.6",
++      "resolved": "https://registry.npmjs.org/sql-escaper/-/sql-escaper-1.10.6.tgz",
++      "integrity": "sha512-ayQ91lFQje78cQMzDTJnJiFIQ3qP/VCKOhvIobRibXZ1jKdkRdi9Wvwa+iecG3dXjvB3L3Fce9SVBSTiQppYLA==",
++      "license": "MIT",
++      "engines": {
++        "bun": ">=1.0.0",
++        "deno": ">=2.0.0",
++        "node": ">=12.0.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/mysqljs/sql-escaper?sponsor=1"
++      }
++    },
+     "node_modules/statuses": {
+       "version": "2.0.2",
+       "resolved": "https://registry.npmjs.org/statuses/-/statuses-2.0.2.tgz",
+@@ -1101,14 +1078,12 @@
+         "node": ">=0.6"
+       }
+     },
+-    "node_modules/xtend": {
+-      "version": "4.0.2",
+-      "resolved": "https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz",
+-      "integrity": "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==",
++    "node_modules/undici-types": {
++      "version": "8.9.0",
++      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
++      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
+       "license": "MIT",
+-      "engines": {
+-        "node": ">=0.4"
+-      }
++      "peer": true
+     }
+   }
+ }
+diff --git a/package.json b/package.json
+index a3e8f60..c775f8e 100644
+--- a/package.json
++++ b/package.json
+@@ -7,12 +7,11 @@
+     "test": "node test.js"
+   },
+   "dependencies": {
+-    "@electric-sql/pglite": "^0.6.4",
+     "@fastify/cookie": "^11.1.6",
+     "@fastify/rate-limit": "^11.3.1",
+     "@fastify/static": "^11.0.0",
+     "fastify": "^5.12.10",
+-    "pg": "^8.23.1"
++    "mysql2": "^3.27.0"
+   },
+   "private": true,
+   "engines": {
+diff --git a/src/app.js b/src/app.js
+index 9864346..2158525 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,4 +1,5 @@
+ const path = require('path');
++const { randomUUID } = require('crypto');
+ const fastify = require('fastify');
+ const authRoutes = require('./auth');
+ const { randomToken, sha256, sealer } = require('./security');
+@@ -54,7 +55,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+     if (!sid) throw fail(401, 'Silakan masuk dulu.');
+     const [user] = await db.query(
+       `SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id
+-       WHERE s.token_hash = $1 AND s.expires_at > now()`, [sha256(sid)]);
++       WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(3)`, [sha256(sid)]);
+     if (!user) throw fail(401, 'Sesi habis. Silakan masuk lagi.');
+     return user;
+   }
+@@ -62,7 +63,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+   async function ownOverlay(req) {
+     const user = await userOf(req);
+     const [row] = UUID.test(req.params.id)
+-      ? await db.query('SELECT * FROM overlays WHERE id = $1 AND user_id = $2', [req.params.id, user.id])
++      ? await db.query('SELECT * FROM overlays WHERE id = ? AND user_id = ?', [req.params.id, user.id])
+       : [];
+     if (!row) throw fail(404, 'Overlay tidak ditemukan.');
+     return row;
+@@ -78,23 +79,28 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+ 
+   async function createOverlay(userId) {
+     const token = randomToken();
+-    // Batas dicek di dalam INSERT supaya klik ganda tidak melewatinya.
+-    const [row] = await db.query(
+-      `INSERT INTO overlays (user_id, token_hash, token_enc, data)
+-       SELECT $1::uuid, $2, $3, $4::jsonb WHERE (SELECT count(*) FROM overlays WHERE user_id = $1::uuid) < ${MAX_OVERLAYS}
+-       RETURNING *`, [userId, sha256(token), box.seal(token), JSON.stringify(EMPTY)]);
+-    if (!row) throw fail(400, `Maksimal ${MAX_OVERLAYS} overlay.`);
+-    return row;
++    // Baris pengguna dikunci supaya klik ganda tidak melewati batas.
++    return db.tx(async (query) => {
++      await query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
++      const [{ n }] = await query('SELECT count(*) AS n FROM overlays WHERE user_id = ? FOR UPDATE', [userId]);
++      if (n >= MAX_OVERLAYS) throw fail(400, `Maksimal ${MAX_OVERLAYS} overlay.`);
++      const id = randomUUID();
++      await query('INSERT INTO overlays (id, user_id, token_hash, token_enc, data, updated_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))',
++        [id, userId, sha256(token), box.seal(token), JSON.stringify(EMPTY)]);
++      return (await query('SELECT * FROM overlays WHERE id = ?', [id]))[0];
++    });
+   }
+ 
+   const providers = createProviders({
+     keys: config.keys, mlOff: config.mlOff, mlDirect: config.mlDirect, fetch, userAgent: `OverlayGame/1.0 (+${config.contact || config.baseUrl})`,
+   });
+   const publish = (id, data) => { for (const res of listeners.get(id) || []) send(res, data); };
++  const byId = async (id) => (await db.query('SELECT * FROM overlays WHERE id = ?', [id]))[0];
+   // Digabung di dalam database, supaya edit manual dan penyegaran otomatis tidak saling menimpa.
+   async function merge(id, changes) {
+-    const [row] = await db.query('UPDATE overlays SET data = data || $2::jsonb, updated_at = now() WHERE id = $1 RETURNING data',
+-      [id, JSON.stringify(changes)]);
++    await db.query('UPDATE overlays SET data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
++      [JSON.stringify(changes), id]);
++    const row = await byId(id);
+     const data = { ...EMPTY, ...row?.data };
+     publish(id, data);
+     return data;
+@@ -116,10 +122,11 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+         if (!e.expose) app.log.error(`Penyegaran ${source.type} gagal: ${e.message}`);
+       }
+       // Syarat id: kalau akun sudah diputus atau diganti selagi menunggu, hasil lama dibuang.
+-      const [next] = await db.query(
+-        `UPDATE overlays SET data = data || $2::jsonb, source = source || $3::jsonb, updated_at = now()
+-         WHERE id = $1 AND source->>'id' = $4 RETURNING *`,
+-        [row.id, JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error }), source.id]);
++      const { affectedRows } = await db.query(
++        `UPDATE overlays SET data = JSON_MERGE_PATCH(data, ?), source = JSON_MERGE_PATCH(source, ?), updated_at = UTC_TIMESTAMP(3)
++         WHERE id = ? AND JSON_UNQUOTE(JSON_EXTRACT(source, '$.id')) = ?`,
++        [JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error }), row.id, source.id]);
++      const next = affectedRows ? await byId(row.id) : undefined;
+       if (next) publish(row.id, { ...EMPTY, ...next.data });
+       return next || row;
+     } finally {
+@@ -134,7 +141,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+     busy = true;
+     try {
+       for (const id of [...listeners.keys()]) {
+-        const [row] = await db.query('SELECT * FROM overlays WHERE id = $1 AND source IS NOT NULL', [id]);
++        const [row] = await db.query('SELECT * FROM overlays WHERE id = ? AND source IS NOT NULL', [id]);
+         if (row && now - row.source.checkedAt >= REFRESH_MS) await refresh(row);
+       }
+     } catch (e) {
+@@ -185,16 +192,17 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+     const changes = card(provider, await provider.load(params)); // gagal di sini = tidak ada yang tersimpan
+     const blank = Object.fromEntries(AUTO.map((k) => [k, '']));
+     const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '' };
+-    const [next] = await db.query('UPDATE overlays SET source = $2::jsonb, data = data || $3::jsonb, updated_at = now() WHERE id = $1 RETURNING *',
+-      [row.id, JSON.stringify(source), JSON.stringify({ ...blank, ...changes })]);
++    await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
++      [JSON.stringify(source), JSON.stringify({ ...blank, ...changes }), row.id]);
++    const next = await byId(row.id);
+     publish(row.id, { ...EMPTY, ...next.data });
+     return view(next);
+   });
+ 
+   app.delete('/api/v1/overlays/:id/source', async (req) => {
+     const row = await ownOverlay(req);
+-    const [next] = await db.query('UPDATE overlays SET source = NULL WHERE id = $1 RETURNING *', [row.id]);
+-    return view(next);
++    await db.query('UPDATE overlays SET source = NULL WHERE id = ?', [row.id]);
++    return view(await byId(row.id));
+   });
+ 
+   app.post('/api/v1/overlays/:id/refresh', strict, async (req) => {
+@@ -213,8 +221,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+ 
+   app.delete('/api/v1/me', async (req, reply) => {
+     const user = await userOf(req);
+-    const rows = await db.query('SELECT id FROM overlays WHERE user_id = $1', [user.id]);
+-    await db.query('DELETE FROM users WHERE id = $1', [user.id]); // sesi dan overlay ikut terhapus
++    const rows = await db.query('SELECT id FROM overlays WHERE user_id = ?', [user.id]);
++    await db.query('DELETE FROM users WHERE id = ?', [user.id]); // sesi dan overlay ikut terhapus
+     rows.forEach((r) => drop(r.id));
+     reply.clearCookie('sid', { path: '/' });
+     return { ok: true };
+@@ -222,7 +230,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+ 
+   app.get('/api/v1/overlays', async (req) => {
+     const user = await userOf(req);
+-    const rows = await db.query('SELECT * FROM overlays WHERE user_id = $1 ORDER BY updated_at', [user.id]);
++    const rows = await db.query('SELECT * FROM overlays WHERE user_id = ? ORDER BY updated_at', [user.id]);
+     return (rows.length ? rows : [await createOverlay(user.id)]).map(view).sort((a, b) => a.id.localeCompare(b.id));
+   });
+ 
+@@ -239,16 +247,15 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
+   app.post('/api/v1/overlays/:id/rotate', async (req) => {
+     const row = await ownOverlay(req);
+     const token = randomToken();
+-    const [next] = await db.query('UPDATE overlays SET token_hash = $2, token_enc = $3 WHERE id = $1 RETURNING *',
+-      [row.id, sha256(token), box.seal(token)]);
++    await db.query('UPDATE overlays SET token_hash = ?, token_enc = ? WHERE id = ?', [sha256(token), box.seal(token), row.id]);
+     drop(row.id); // alamat lama langsung mati
+-    return view(next);
++    return view(await byId(row.id));
+   });
+ 
+   app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').sendFile('overlay.html'));
+ 
+   app.get('/o/:token/events', async (req, reply) => {
+-    const [row] = await db.query('SELECT id, data FROM overlays WHERE token_hash = $1', [sha256(req.params.token)]);
++    const [row] = await db.query('SELECT id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
+     if (!row) throw fail(404, 'Alamat overlay tidak berlaku.');
+     const set = listeners.get(row.id) || new Set();
+     if (set.size >= MAX_VIEWERS) throw fail(429, 'Overlay ini dibuka di terlalu banyak tempat.');
+diff --git a/src/auth.js b/src/auth.js
+index 08801dc..5611664 100644
+--- a/src/auth.js
++++ b/src/auth.js
+@@ -1,3 +1,4 @@
++const { randomUUID } = require('crypto');
+ const { randomToken, sha256 } = require('./security');
+ 
+ const PROVIDERS = {
+@@ -25,14 +26,13 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
+   const limit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
+ 
+   async function startSession(reply, provider, { id, name }) {
+-    const [user] = await db.query(
+-      `INSERT INTO users (provider, provider_id, name) VALUES ($1, $2, $3)
+-       ON CONFLICT (provider, provider_id) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+-      [provider, String(id), String(name || 'Pemain').slice(0, 80)],
+-    );
++    const providerId = String(id), shown = String(name || 'Pemain').slice(0, 80);
++    await db.query('INSERT INTO users (id, provider, provider_id, name) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = ?',
++      [randomUUID(), provider, providerId, shown, shown]);
++    const [user] = await db.query('SELECT id FROM users WHERE provider = ? AND provider_id = ?', [provider, providerId]);
+     const token = randomToken();
+-    await db.query('DELETE FROM sessions WHERE expires_at < now()');
+-    await db.query(`INSERT INTO sessions VALUES ($1, $2, now() + interval '${SESSION_DAYS} days')`, [sha256(token), user.id]);
++    await db.query('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
++    await db.query(`INSERT INTO sessions VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ${SESSION_DAYS} DAY)`, [sha256(token), user.id]);
+     reply.setCookie('sid', token, cookie(SESSION_DAYS * 86400));
+     return reply.redirect('/');
+   }
+@@ -88,7 +88,7 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
+   }
+ 
+   app.post('/auth-logout', async (req, reply) => {
+-    if (req.cookies.sid) await db.query('DELETE FROM sessions WHERE token_hash = $1', [sha256(req.cookies.sid)]);
++    if (req.cookies.sid) await db.query('DELETE FROM sessions WHERE token_hash = ?', [sha256(req.cookies.sid)]);
+     reply.clearCookie('sid', { path: '/' });
+     return { ok: true };
+   });
+diff --git a/src/config.js b/src/config.js
+index c922dec..2090524 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -14,8 +14,9 @@ function loadConfig(env = process.env) {
+   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl);
+   const dataDir = env.DATA_DIR || path.join(__dirname, '..', 'data');
+   let secret = env.APP_SECRET;
+-  if (!local && (!secret || secret.length < 32 || !env.DATABASE_URL)) {
+-    throw new Error('Server publik wajib mengisi APP_SECRET (minimal 32 karakter) dan DATABASE_URL.');
++  if (!env.DATABASE_URL?.startsWith('mysql://')) throw new Error('Isi DATABASE_URL, contoh: mysql://overlay:sandi@localhost:3306/overlay');
++  if (!local && (!secret || secret.length < 32)) {
++    throw new Error('Server publik wajib mengisi APP_SECRET (minimal 32 karakter).');
+   }
+   if (!secret) {
+     // Coba lokal: buat sekali lalu simpan, supaya alamat overlay tetap sama setelah restart.
+@@ -28,7 +29,6 @@ function loadConfig(env = process.env) {
+     port, baseUrl, secret, local,
+     host: env.HOST || (local ? '127.0.0.1' : '0.0.0.0'),
+     databaseUrl: env.DATABASE_URL,
+-    dataDir: path.join(dataDir, 'db'),
+     trustProxy: env.TRUST_PROXY ? +env.TRUST_PROXY : false,
+     devLogin: local && env.DEV_LOGIN === '1',
+     contact: env.CONTACT,
+diff --git a/src/db.js b/src/db.js
+index 4aba661..0789444 100644
+--- a/src/db.js
++++ b/src/db.js
+@@ -1,43 +1,63 @@
+-// PostgreSQL kalau DATABASE_URL diisi; kalau tidak, PGlite (Postgres di dalam proses) untuk coba lokal.
+-const SCHEMA = `
+-CREATE TABLE IF NOT EXISTS users (
+-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+-  provider text NOT NULL,
+-  provider_id text NOT NULL,
+-  name text NOT NULL,
+-  created_at timestamptz NOT NULL DEFAULT now(),
+-  UNIQUE (provider, provider_id)
+-);
+-CREATE TABLE IF NOT EXISTS sessions (
+-  token_hash text PRIMARY KEY,
+-  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+-  expires_at timestamptz NOT NULL
+-);
+-CREATE TABLE IF NOT EXISTS overlays (
+-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+-  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+-  token_hash text NOT NULL UNIQUE,
+-  token_enc text NOT NULL,
+-  data jsonb NOT NULL,
+-  updated_at timestamptz NOT NULL DEFAULT now()
+-);
+-ALTER TABLE overlays ADD COLUMN IF NOT EXISTS source jsonb;
+-CREATE INDEX IF NOT EXISTS overlays_user ON overlays (user_id);
+-`;
++// MySQL 8 atau MariaDB. ID dibuat di aplikasi karena MySQL tidak punya RETURNING.
++const mysql = require('mysql2/promise');
+ 
+-async function openDb({ databaseUrl, dataDir }) {
+-  if (databaseUrl) {
+-    const { Pool } = require('pg');
+-    const pool = new Pool({ connectionString: databaseUrl });
+-    pool.on('error', (e) => console.error('Koneksi database putus:', e.message));
+-    await pool.query(SCHEMA);
+-    return { query: async (sql, params) => (await pool.query(sql, params)).rows, close: () => pool.end() };
++const SCHEMA = [
++  `CREATE TABLE IF NOT EXISTS users (
++    id char(36) PRIMARY KEY,
++    provider varchar(20) NOT NULL,
++    provider_id varchar(191) NOT NULL,
++    name varchar(100) NOT NULL,
++    created_at datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
++    UNIQUE (provider, provider_id)
++  )`,
++  `CREATE TABLE IF NOT EXISTS sessions (
++    token_hash char(64) PRIMARY KEY,
++    user_id char(36) NOT NULL,
++    expires_at datetime(3) NOT NULL,
++    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
++  )`,
++  `CREATE TABLE IF NOT EXISTS overlays (
++    id char(36) PRIMARY KEY,
++    user_id char(36) NOT NULL,
++    token_hash char(64) NOT NULL UNIQUE,
++    token_enc text NOT NULL,
++    data json NOT NULL,
++    source json,
++    updated_at datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
++    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
++  )`,
++];
++
++// MariaDB mengembalikan kolom JSON sebagai teks, MySQL sebagai objek.
++const parse = (rows) => {
++  if (Array.isArray(rows)) {
++    for (const row of rows) for (const k of ['data', 'source']) if (typeof row[k] === 'string') row[k] = JSON.parse(row[k]);
+   }
+-  if (dataDir) require('fs').mkdirSync(dataDir, { recursive: true });
+-  const { PGlite } = require('@electric-sql/pglite');
+-  const lite = new PGlite(dataDir); // dataDir kosong = di memori (dipakai tes)
+-  await lite.exec(SCHEMA);
+-  return { query: async (sql, params) => (await lite.query(sql, params)).rows, close: () => lite.close() };
++  return rows;
++};
++const runner = (conn) => async (sql, params) => parse((await conn.query(sql, params))[0]);
++
++async function openDb({ databaseUrl }) {
++  const pool = mysql.createPool({ uri: databaseUrl, charset: 'utf8mb4' });
++  for (const sql of SCHEMA) await pool.query(sql);
++  return {
++    query: runner(pool),
++    async tx(work) {
++      const conn = await pool.getConnection();
++      try {
++        await conn.beginTransaction();
++        const result = await work(runner(conn));
++        await conn.commit();
++        return result;
++      } catch (e) {
++        await conn.rollback();
++        throw e;
++      } finally {
++        conn.release();
++      }
++    },
++    close: () => pool.end(),
++  };
+ }
+ 
+ module.exports = { openDb };
+diff --git a/test.js b/test.js
+index 8f0e09e..c59ec14 100644
+--- a/test.js
++++ b/test.js
+@@ -6,7 +6,7 @@ const { createProviders } = require('./src/providers');
+ 
+ // mode langsung: tidak ada satu pun request ke Rone
+ async function testDirect() {
+-  assert.throws(() => loadConfig({ APP_SECRET: 'x', ML_INFO_URL: 'http://a.test' }), /ML_INFO_URL/);
++  assert.throws(() => loadConfig({ DATABASE_URL: 'mysql://x', APP_SECRET: 'x', ML_INFO_URL: 'http://a.test' }), /ML_INFO_URL/);
+   const calls = [];
+   const fetch = async (url, opts) => {
+     calls.push({ url, ...opts });
+@@ -71,10 +71,16 @@ async function login(app, id) {
+     entry('https://m.test/a', 'roleId=1&zoneId=2'), entry('https://m.test/b', 'roleId=1&zoneId=2&vc=3'),
+     entry('https://m.test/c?x=1', '', { Authorization: 'rahasia', 'x-actid': '7' }),
+   ] } }), { ML_LOGIN_URL: 'https://m.test/b', ML_INFO_URL: 'https://m.test/c', ML_ACTID: '7', ML_APPID: '' });
+-  assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id' }), /APP_SECRET/);
+-  assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'x', DEV_LOGIN: '1' }).devLogin, false);
+-
+-  const db = await openDb({});
++  assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id', DATABASE_URL: 'mysql://x' }), /APP_SECRET/);
++  assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'mysql://x', DEV_LOGIN: '1' }).devLogin, false);
++
++  // Tes menghapus semua tabel, jadi hanya mau database yang namanya berakhiran _test.
++  const databaseUrl = process.env.TEST_DATABASE_URL || 'mysql://overlay:overlay@127.0.0.1:3306/overlay_test';
++  assert(new URL(databaseUrl).pathname.endsWith('_test'), 'TEST_DATABASE_URL harus database berakhiran _test');
++  const wipe = await openDb({ databaseUrl });
++  for (const table of ['sessions', 'overlays', 'users']) await wipe.query(`DROP TABLE ${table}`);
++  await wipe.close();
++  const db = await openDb({ databaseUrl });
+   const app = await buildApp({ db, config, fetch: fakeFetch });
+   const req = (method, url, cookies, payload, origin = base) => app.inject({ method, url, cookies, payload, headers: { origin } });
+ 
+@@ -134,14 +140,14 @@ async function login(app, id) {
+   assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '1', '5', '188', '91']);
+   assert.strictEqual(linked.data.info, 'Tertinggi: Mythical Honor');
+   assert(linked.data.credit.includes('Rone') && !JSON.stringify(linked).includes('token-rahasia'));
+-  const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = $1', [mine.id]))[0]);
++  const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = ?', [mine.id]))[0]);
+   assert(!stored.includes('token-rahasia') && !stored.includes('1234'), 'token terenkripsi, kode tidak disimpan');
+ 
+   // penyegaran otomatis hanya untuk overlay yang sedang dibuka, dan hanya setelah 5 menit
+   const live = await fetch(`http://127.0.0.1:${app.server.address().port}${new URL(linked.url).pathname}/events`);
+   mlLevel = 170;
+   await app.refreshDue();
+-  const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = $1', [mine.id]))[0];
++  const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = ?', [mine.id]))[0];
+   assert.strictEqual((await rankNow()).data.rank, 'Legend IV');
+   await app.refreshDue(Date.now() + 6 * 60000);
+   assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon.startsWith('https://wsrv.nl/')], ['Mythical Honor', '34', true]);
+@@ -166,11 +172,12 @@ async function login(app, id) {
+ 
+   assert.strictEqual((await req('DELETE', '/api/v1/me', a)).statusCode, 200);
+   assert.strictEqual((await app.inject({ url: '/api/v1/me', cookies: a })).statusCode, 401);
+-  assert.strictEqual((await db.query('SELECT count(*)::int AS n FROM overlays'))[0].n, 0);
++  assert.strictEqual((await db.query('SELECT count(*) AS n FROM overlays'))[0].n, 0);
+ 
+   for (const url of ['/', '/otomatis', '/obs', '/akun', '/fonts.css', '/fonts/barlow-latin-400-normal.woff2', '/app.js', '/app.css', '/overlay.js', '/overlay.css', '/health', new URL(next.url).pathname]) {
+     assert.strictEqual((await app.inject(url)).statusCode, 200, url);
+   }
++  app.server.closeAllConnections(); // koneksi sisa dari fetch tes membuat close() menunggu lama
+   await app.close();
+   await db.close();
+   console.log('Semua tes lulus');

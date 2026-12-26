@@ -1,4 +1,5 @@
 const path = require('path');
+const { randomUUID } = require('crypto');
 const fastify = require('fastify');
 const authRoutes = require('./auth');
 const { randomToken, sha256, sealer } = require('./security');
@@ -54,7 +55,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     if (!sid) throw fail(401, 'Silakan masuk dulu.');
     const [user] = await db.query(
       `SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = $1 AND s.expires_at > now()`, [sha256(sid)]);
+       WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(3)`, [sha256(sid)]);
     if (!user) throw fail(401, 'Sesi habis. Silakan masuk lagi.');
     return user;
   }
@@ -62,7 +63,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   async function ownOverlay(req) {
     const user = await userOf(req);
     const [row] = UUID.test(req.params.id)
-      ? await db.query('SELECT * FROM overlays WHERE id = $1 AND user_id = $2', [req.params.id, user.id])
+      ? await db.query('SELECT * FROM overlays WHERE id = ? AND user_id = ?', [req.params.id, user.id])
       : [];
     if (!row) throw fail(404, 'Overlay tidak ditemukan.');
     return row;
@@ -78,23 +79,28 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   async function createOverlay(userId) {
     const token = randomToken();
-    // Batas dicek di dalam INSERT supaya klik ganda tidak melewatinya.
-    const [row] = await db.query(
-      `INSERT INTO overlays (user_id, token_hash, token_enc, data)
-       SELECT $1::uuid, $2, $3, $4::jsonb WHERE (SELECT count(*) FROM overlays WHERE user_id = $1::uuid) < ${MAX_OVERLAYS}
-       RETURNING *`, [userId, sha256(token), box.seal(token), JSON.stringify(EMPTY)]);
-    if (!row) throw fail(400, `Maksimal ${MAX_OVERLAYS} overlay.`);
-    return row;
+    // Baris pengguna dikunci supaya klik ganda tidak melewati batas.
+    return db.tx(async (query) => {
+      await query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
+      const [{ n }] = await query('SELECT count(*) AS n FROM overlays WHERE user_id = ? FOR UPDATE', [userId]);
+      if (n >= MAX_OVERLAYS) throw fail(400, `Maksimal ${MAX_OVERLAYS} overlay.`);
+      const id = randomUUID();
+      await query('INSERT INTO overlays (id, user_id, token_hash, token_enc, data, updated_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))',
+        [id, userId, sha256(token), box.seal(token), JSON.stringify(EMPTY)]);
+      return (await query('SELECT * FROM overlays WHERE id = ?', [id]))[0];
+    });
   }
 
   const providers = createProviders({
     keys: config.keys, mlOff: config.mlOff, mlDirect: config.mlDirect, fetch, userAgent: `OverlayGame/1.0 (+${config.contact || config.baseUrl})`,
   });
   const publish = (id, data) => { for (const res of listeners.get(id) || []) send(res, data); };
+  const byId = async (id) => (await db.query('SELECT * FROM overlays WHERE id = ?', [id]))[0];
   // Digabung di dalam database, supaya edit manual dan penyegaran otomatis tidak saling menimpa.
   async function merge(id, changes) {
-    const [row] = await db.query('UPDATE overlays SET data = data || $2::jsonb, updated_at = now() WHERE id = $1 RETURNING data',
-      [id, JSON.stringify(changes)]);
+    await db.query('UPDATE overlays SET data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
+      [JSON.stringify(changes), id]);
+    const row = await byId(id);
     const data = { ...EMPTY, ...row?.data };
     publish(id, data);
     return data;
@@ -116,10 +122,11 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
         if (!e.expose) app.log.error(`Penyegaran ${source.type} gagal: ${e.message}`);
       }
       // Syarat id: kalau akun sudah diputus atau diganti selagi menunggu, hasil lama dibuang.
-      const [next] = await db.query(
-        `UPDATE overlays SET data = data || $2::jsonb, source = source || $3::jsonb, updated_at = now()
-         WHERE id = $1 AND source->>'id' = $4 RETURNING *`,
-        [row.id, JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error }), source.id]);
+      const { affectedRows } = await db.query(
+        `UPDATE overlays SET data = JSON_MERGE_PATCH(data, ?), source = JSON_MERGE_PATCH(source, ?), updated_at = UTC_TIMESTAMP(3)
+         WHERE id = ? AND JSON_UNQUOTE(JSON_EXTRACT(source, '$.id')) = ?`,
+        [JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error }), row.id, source.id]);
+      const next = affectedRows ? await byId(row.id) : undefined;
       if (next) publish(row.id, { ...EMPTY, ...next.data });
       return next || row;
     } finally {
@@ -134,7 +141,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     busy = true;
     try {
       for (const id of [...listeners.keys()]) {
-        const [row] = await db.query('SELECT * FROM overlays WHERE id = $1 AND source IS NOT NULL', [id]);
+        const [row] = await db.query('SELECT * FROM overlays WHERE id = ? AND source IS NOT NULL', [id]);
         if (row && now - row.source.checkedAt >= REFRESH_MS) await refresh(row);
       }
     } catch (e) {
@@ -185,16 +192,17 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     const changes = card(provider, await provider.load(params)); // gagal di sini = tidak ada yang tersimpan
     const blank = Object.fromEntries(AUTO.map((k) => [k, '']));
     const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '' };
-    const [next] = await db.query('UPDATE overlays SET source = $2::jsonb, data = data || $3::jsonb, updated_at = now() WHERE id = $1 RETURNING *',
-      [row.id, JSON.stringify(source), JSON.stringify({ ...blank, ...changes })]);
+    await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
+      [JSON.stringify(source), JSON.stringify({ ...blank, ...changes }), row.id]);
+    const next = await byId(row.id);
     publish(row.id, { ...EMPTY, ...next.data });
     return view(next);
   });
 
   app.delete('/api/v1/overlays/:id/source', async (req) => {
     const row = await ownOverlay(req);
-    const [next] = await db.query('UPDATE overlays SET source = NULL WHERE id = $1 RETURNING *', [row.id]);
-    return view(next);
+    await db.query('UPDATE overlays SET source = NULL WHERE id = ?', [row.id]);
+    return view(await byId(row.id));
   });
 
   app.post('/api/v1/overlays/:id/refresh', strict, async (req) => {
@@ -213,8 +221,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   app.delete('/api/v1/me', async (req, reply) => {
     const user = await userOf(req);
-    const rows = await db.query('SELECT id FROM overlays WHERE user_id = $1', [user.id]);
-    await db.query('DELETE FROM users WHERE id = $1', [user.id]); // sesi dan overlay ikut terhapus
+    const rows = await db.query('SELECT id FROM overlays WHERE user_id = ?', [user.id]);
+    await db.query('DELETE FROM users WHERE id = ?', [user.id]); // sesi dan overlay ikut terhapus
     rows.forEach((r) => drop(r.id));
     reply.clearCookie('sid', { path: '/' });
     return { ok: true };
@@ -222,7 +230,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   app.get('/api/v1/overlays', async (req) => {
     const user = await userOf(req);
-    const rows = await db.query('SELECT * FROM overlays WHERE user_id = $1 ORDER BY updated_at', [user.id]);
+    const rows = await db.query('SELECT * FROM overlays WHERE user_id = ? ORDER BY updated_at', [user.id]);
     return (rows.length ? rows : [await createOverlay(user.id)]).map(view).sort((a, b) => a.id.localeCompare(b.id));
   });
 
@@ -239,16 +247,15 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   app.post('/api/v1/overlays/:id/rotate', async (req) => {
     const row = await ownOverlay(req);
     const token = randomToken();
-    const [next] = await db.query('UPDATE overlays SET token_hash = $2, token_enc = $3 WHERE id = $1 RETURNING *',
-      [row.id, sha256(token), box.seal(token)]);
+    await db.query('UPDATE overlays SET token_hash = ?, token_enc = ? WHERE id = ?', [sha256(token), box.seal(token), row.id]);
     drop(row.id); // alamat lama langsung mati
-    return view(next);
+    return view(await byId(row.id));
   });
 
   app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').sendFile('overlay.html'));
 
   app.get('/o/:token/events', async (req, reply) => {
-    const [row] = await db.query('SELECT id, data FROM overlays WHERE token_hash = $1', [sha256(req.params.token)]);
+    const [row] = await db.query('SELECT id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
     if (!row) throw fail(404, 'Alamat overlay tidak berlaku.');
     const set = listeners.get(row.id) || new Set();
     if (set.size >= MAX_VIEWERS) throw fail(429, 'Overlay ini dibuka di terlalu banyak tempat.');
