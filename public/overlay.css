@@ -25,3 +25,23 @@ ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
 #credit { margin-top: 8px; font-size: 12px; font-weight: 400; opacity: .7; }
 #credit:empty, #counterTitle:empty, ul:empty, .chips div:empty { display: none; }
 [hidden] { display: none !important; }
+
+/* Tampilan kartu */
+#box { position: relative; overflow: hidden; padding: 14px 18px 12px; border: 2px solid var(--c); border-radius: 18px; }
+#box::before { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, var(--c), transparent 60%); opacity: .16; pointer-events: none; }
+#box > * { position: relative; }
+#name { font-size: 22px; }
+#game { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 2px 9px; border: 1px solid var(--rule); border-radius: 99px; }
+.main { gap: 16px; margin: 8px 0; }
+#icon { width: 100px; height: 100px; filter: drop-shadow(0 4px 8px #0008); }
+#rank { font-size: 44px; text-transform: uppercase; }
+#starline b { font-size: 46px; }
+#stars { display: inline-block; color: var(--c); }
+progress { height: 10px; margin: 0 0 10px; border-radius: 99px; overflow: hidden; }
+progress::-webkit-progress-bar { border-radius: 99px; }
+progress::-webkit-progress-value { border-radius: 99px; }
+.chips { justify-content: center; font-size: 16px; margin-top: 0; padding-top: 8px; }
+#credit { margin-top: 4px; font-size: 11px; text-align: center; opacity: .55; }
+[data-theme="terang"] #stars { color: var(--fg); }
+[data-theme="minimal"] { border-color: transparent; }
+[data-theme="minimal"]::before { display: none; }
