@@ -69,7 +69,7 @@ async function login(app, id) {
   const entry = (url, text, headers = {}, method = 'POST') => ({ request: { url, method, postData: { text }, headers: Object.entries(headers).map(([name, value]) => ({ name, value })) } });
   assert.deepStrictEqual(fromHar({ log: { entries: [
     entry('https://m.test/a', 'roleId=1&zoneId=2'), entry('https://m.test/b', 'roleId=1&zoneId=2&vc=3'),
-    entry('https://m.test/c?x=1', '', { Authorization: 'rahasia', 'x-actid': '7' }),
+    entry('https://m.test/c?x=1', '', { 'x-token': 'rahasia', 'x-actid': '7' }),
   ] } }), { ML_LOGIN_URL: 'https://m.test/b', ML_INFO_URL: 'https://m.test/c', ML_ACTID: '7', ML_APPID: '' });
   assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id', DATABASE_URL: 'mysql://x' }), /APP_SECRET/);
   assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'mysql://x', DEV_LOGIN: '1' }).devLogin, false);

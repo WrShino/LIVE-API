@@ -88,10 +88,10 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const api = direct ? {
     // Situs resmi meminta CAPTCHA sebelum mengirim kode, jadi pemain memintanya sendiri di sana.
     sendCode: async () => { throw fail(400, 'Minta kode di www.mobilelegends.com (login dengan ID dan Server), lalu masukkan kodenya di sini tanpa login di sana.'); },
-    login: (a, vc) => moonton(mlDirect.login, { form: { roleId: a.role_id, zoneId: a.zone_id, vc, referer: 'academy', type: 'web' } }),
+    login: (a, vc) => moonton(mlDirect.login, { form: { roleId: a.role_id, zoneId: a.zone_id, vc, referer: mlDirect.appId && mlDirect.actId ? `${mlDirect.appId}_${mlDirect.actId}` : 'academy', type: 'web' } }),
     info: (token) => moonton(mlDirect.info, {
       form: {},
-      headers: { authorization: token, 'x-token': token, 'x-lang': 'en', ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
+      headers: { 'x-token': token, 'x-lang': 'en', ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
     }),
     stats: mlDirect.stats && ((token) => moonton(mlDirect.stats, { headers: { 'x-token': token, 'x-lang': 'en' } })),
   } : {

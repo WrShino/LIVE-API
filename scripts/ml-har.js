@@ -8,7 +8,7 @@ function fromHar(har) {
     const form = new URLSearchParams(r.postData?.text || '');
     const url = r.url.split('?')[0];
     if (form.has('roleId') && form.has('zoneId')) { if (form.has('vc')) out.ML_LOGIN_URL = url; }
-    else if (r.method === 'POST' && h['x-actid'] && h.authorization) Object.assign(out, { ML_INFO_URL: url, ML_ACTID: h['x-actid'], ML_APPID: h['x-appid'] || '' });
+    else if (r.method === 'POST' && h['x-actid'] && h['x-token']) Object.assign(out, { ML_INFO_URL: url, ML_ACTID: h['x-actid'], ML_APPID: h['x-appid'] || '' });
     else if (r.method === 'GET' && h['x-token'] && /stat/i.test(url)) out.ML_STATS_URL ??= url;
   }
   return out;
