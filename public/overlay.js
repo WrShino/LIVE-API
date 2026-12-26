@@ -45,7 +45,17 @@ function render(s) {
     }
   }
   prev = s;
+  fit();
 }
+
+// Kartu digambar selebar 400px lalu diperbesar/diperkecil mengikuti ukuran sumber Browser di OBS.
+function fit() {
+  const box = $('box');
+  box.style.zoom = 1;
+  if (box.offsetHeight) box.style.zoom = Math.min(innerWidth / 400, innerHeight / box.offsetHeight);
+}
+addEventListener('resize', fit);
+document.fonts.ready.then(fit);
 
 // Kalau server menolak (alamat diganti, atau server sedang dipasang ulang), EventSource berhenti
 // sendiri. Sembunyikan kartu lalu coba lagi, supaya overlay di OBS pulih tanpa disentuh.
