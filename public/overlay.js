@@ -2,6 +2,18 @@
 const COLORS = [[/immortal/i, '#ff5d73'], [/glory/i, '#ffb02e'], [/honor/i, '#c58cff'], [/mythic/i, '#e06bff'], [/legend|diamond|master/i, '#ffd54a'], [/epic|crown|platinum/i, '#4fd97b']];
 const $ = (id) => document.getElementById(id);
 
+let prev; // isi sebelumnya; kosong saat pertama dimuat, jadi tidak ada animasi
+
+// Bintang naik: hijau dan muncul +N. Turun: merah dan muncul -N.
+function animateStars(diff) {
+  const color = diff > 0 ? '#4fd97b' : '#ff5d73';
+  $('stars').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', color }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' });
+  const tag = Object.assign(document.createElement('b'), { textContent: (diff > 0 ? '+' : '') + diff });
+  tag.style.cssText = `display:inline-block;margin-left:8px;color:${color}`;
+  $('starline').append(tag);
+  tag.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: `translateY(${diff > 0 ? -28 : 28}px)` }], { duration: 1600, fill: 'forwards' }).onfinish = () => tag.remove();
+}
+
 function render(s) {
   for (const k of ['game', 'name', 'rank', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'credit']) {
     $(k).textContent = s[k] ? ($(k).dataset.label || '') + s[k] : '';
@@ -10,9 +22,10 @@ function render(s) {
   if (s.rankIcon) $('icon').src = s.rankIcon;
   $('box').dataset.theme = s.theme;
   $('box').style.setProperty('--c', (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1]);
-  $('stars').textContent = s.stars && '★ ' + s.stars;
+  const hasStars = s.stars !== '' && s.stars != null; // 0 bintang tetap ditampilkan
+  $('stars').textContent = hasStars ? '★ ' + s.stars : '';
   $('starsMax').textContent = s.starsMax && '/ ' + s.starsMax;
-  $('starline').hidden = !s.stars;
+  $('starline').hidden = !hasStars;
   const done = parseFloat(s.stars) / parseFloat(s.starsMax);
   $('bar').hidden = !Number.isFinite(done);
   if (Number.isFinite(done)) $('bar').value = Math.min(1, done);
@@ -21,6 +34,17 @@ function render(s) {
   $('counters').replaceChildren(...s.counters.map((c) => Object.assign(document.createElement('li'), { textContent: c })));
   $('card').hidden = !(s.name || s.rank);
   $('box').hidden = !(s.name || s.rank || s.counters.length);
+
+  // Ganti rank atau divisi: bintang mulai dari hitungan lain, jadi nama rank saja yang dianimasikan.
+  if (prev && prev.name === s.name) {
+    if (prev.rank !== s.rank) {
+      $('rank').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 600 });
+    } else {
+      const diff = parseInt(s.stars, 10) - parseInt(prev.stars, 10);
+      if (diff) animateStars(diff);
+    }
+  }
+  prev = s;
 }
 
 // Kalau server menolak (alamat diganti, atau server sedang dipasang ulang), EventSource berhenti
