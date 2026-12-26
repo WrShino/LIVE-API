@@ -99,6 +99,8 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     login: (a, vc) => rone('/user/auth/login', { body: { ...a, vc } }),
     info: (token) => rone('/user/info', { token }),
     stats: (token) => rone('/user/stats', { token }),
+    // Endpoint ini ditandai deprecated oleh Rone, jadi bisa hilang sewaktu-waktu.
+    matches: (token, sid) => rone(`/user/matches?sid=${sid}&limit=20&lang=en`, { token }),
   };
   const account = ({ roleId, zoneId }) => {
     const role_id = Number(roleId), zone_id = Number(zoneId);
@@ -136,12 +138,30 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     async load({ token }) {
       const p = await api.info(token);
       const now = mlRank(p.rank_level);
-      let record = {};
+      let record = {}, sid;
       if (api.stats) try {
         const s = await api.stats(token);
+        if (s.sids?.length) sid = Math.max(...s.sids);
         if (s.tc >= s.wc) record = { wins: s.wc, losses: s.tc - s.wc };
       } catch { /* menang/kalah opsional */ }
+      let recent = {};
+      if (api.matches && sid) try {
+        const { result = [] } = await cached(`mm:${token}`, 30000, () => api.matches(token, sid));
+        const list = [...result].sort((a, b) => b.ts - a.ts);
+        // Awal hari menurut WIB (UTC+7).
+        const start = Math.floor((Date.now() / 1000 + 25200) / 86400) * 86400 - 25200;
+        const day = list.filter((m) => m.ts >= start);
+        const win = day.filter((m) => m.res === 1).length;
+        const m = list[0];
+        recent = {
+          form: list.slice(0, 5).map((x) => (x.res === 1 ? 'M' : 'K')).reverse().join(''),
+          last: m ? `${m.hid_e?.n || 'Hero'} ${m.k}/${m.d}/${m.a}${m.mvp === 1 ? ' · MVP' : ''}` : '',
+          lastAt: m ? String(m.ts) : '',
+          today: day.length ? `Hari ini: ${win} menang · ${day.length - win} kalah` : '',
+        };
+      } catch { /* riwayat match opsional */ }
       return {
+        ...recent,
         name: p.name, rank: now.name, rankIcon: now.icon, stars: now.stars, starsMax: now.starsMax, ...record,
         info: `Tertinggi: ${mlRank(p.history_rank_level).name}`,
       };

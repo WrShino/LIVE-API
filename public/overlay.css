@@ -20,3 +20,13 @@ ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
 #credit { margin-top: 8px; font-size: 11px; font-weight: 400; opacity: .6; }
 #credit:empty, #counterTitle:empty, ul:empty, .chips div:empty { display: none; }
 [hidden] { display: none !important; }
+#box { position: relative; }
+.recent { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+#form { display: flex; gap: 4px; }
+#form i { width: 22px; height: 22px; border-radius: 4px; font: 700 13px/22px Barlow, sans-serif; text-align: center; color: #fff; text-shadow: none; }
+.M { background: #1f9d57; }
+.K { background: #d93a50; }
+.recent:not(:has(i)) { display: none; }
+#today { margin-bottom: 6px; font-size: 15px; }
+#today:empty { display: none; }
+#banner { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 700 64px 'Barlow Condensed', sans-serif; color: #fff; }

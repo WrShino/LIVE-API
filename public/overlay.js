@@ -27,10 +27,21 @@ function applyTheme(s, rankColor) {
   box.classList.toggle('clear', t.opacity < 40);
 }
 
+function showResult(win) {
+  const b = $('banner');
+  b.textContent = win ? 'MENANG' : 'KALAH';
+  b.className = win ? 'M' : 'K';
+  b.hidden = false;
+  b.animate([{ opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: 4000 }).onfinish = () => { b.hidden = true; };
+}
+
 function render(s) {
-  for (const k of ['game', 'name', 'rank', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'credit']) {
+  for (const k of ['game', 'name', 'rank', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'credit', 'last', 'today']) {
     $(k).textContent = s[k] ? ($(k).dataset.label || '') + s[k] : '';
   }
+  $('form').replaceChildren(...[...(s.form || '')].map((r) => Object.assign(document.createElement('i'), { className: r, textContent: r })));
+  // Match baru: tampilkan MENANG atau KALAH selama 4 detik.
+  if (prev && prev.name === s.name && +prev.lastAt && +s.lastAt > +prev.lastAt) showResult(s.form.endsWith('M'));
   $('icon').hidden = !s.rankIcon;
   if (s.rankIcon) $('icon').src = s.rankIcon;
   applyTheme(s, (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1]);
