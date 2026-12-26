@@ -2,6 +2,12 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+// Token pemain lewat alamat ini, jadi wajib HTTPS.
+function httpsOnly(env, name) {
+  if (env[name] && !env[name].startsWith('https://')) throw new Error(`${name} harus diawali https://`);
+  return env[name];
+}
+
 function loadConfig(env = process.env) {
   const port = +env.PORT || 3000;
   const baseUrl = (env.BASE_URL || `http://localhost:${port}`).replace(/\/+$/, '');
@@ -27,6 +33,11 @@ function loadConfig(env = process.env) {
     devLogin: local && env.DEV_LOGIN === '1',
     contact: env.CONTACT,
     mlOff: env.ML_OFF === '1',
+    mlDirect: {
+      login: httpsOnly(env, 'ML_LOGIN_URL'),
+      info: httpsOnly(env, 'ML_INFO_URL'), stats: httpsOnly(env, 'ML_STATS_URL'),
+      actId: env.ML_ACTID, appId: env.ML_APPID,
+    },
     keys: { pubg: env.PUBG_API_KEY, faceit: env.FACEIT_API_KEY, clashroyale: env.CLASHROYALE_API_KEY, brawlstars: env.BRAWLSTARS_API_KEY },
     oauth: {
       google: { id: env.GOOGLE_CLIENT_ID, secret: env.GOOGLE_CLIENT_SECRET },

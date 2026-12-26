@@ -88,7 +88,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   }
 
   const providers = createProviders({
-    keys: config.keys, mlOff: config.mlOff, fetch, userAgent: `OverlayGame/1.0 (+${config.contact || config.baseUrl})`,
+    keys: config.keys, mlOff: config.mlOff, mlDirect: config.mlDirect, fetch, userAgent: `OverlayGame/1.0 (+${config.contact || config.baseUrl})`,
   });
   const publish = (id, data) => { for (const res of listeners.get(id) || []) send(res, data); };
   // Digabung di dalam database, supaya edit manual dan penyegaran otomatis tidak saling menimpa.

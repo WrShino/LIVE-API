@@ -2,6 +2,25 @@ const assert = require('assert');
 const { openDb } = require('./src/db');
 const { buildApp } = require('./src/app');
 const { loadConfig } = require('./src/config');
+const { createProviders } = require('./src/providers');
+
+// mode langsung: tidak ada satu pun request ke Rone
+async function testDirect() {
+  assert.throws(() => loadConfig({ APP_SECRET: 'x', ML_INFO_URL: 'http://a.test' }), /ML_INFO_URL/);
+  const calls = [];
+  const fetch = async (url, opts) => {
+    calls.push({ url, ...opts });
+    const data = url.endsWith('/login') ? { jwt: 't' } : url.endsWith('/info') ? { name: 'A', rank_level: 136, history_rank_level: 1 } : {};
+    return Response.json({ code: 0, data });
+  };
+  const { ml } = createProviders({ fetch, mlDirect: { login: 'https://m.test/login', info: 'https://m.test/info', actId: '7' } });
+  await assert.rejects(ml.sendCode({ roleId: '1', zoneId: '2' }), /mobilelegends/);
+  const card = await ml.load(await ml.connect({ roleId: '1', zoneId: '2', vc: '9' }));
+  assert.deepStrictEqual([card.rank, card.stars, card.info, card.wins], ['Mythic', 0, 'Tertinggi: Warrior III', undefined]);
+  assert.deepStrictEqual(calls.map((c) => c.url), ['https://m.test/login', 'https://m.test/info']);
+  assert.strictEqual(calls[0].body, 'roleId=1&zoneId=2&vc=9&referer=academy&type=web');
+  assert.deepStrictEqual([calls[1].headers['x-token'], calls[1].headers['x-actid']], ['t', '7']);
+}
 
 const base = 'http://app.test';
 const config = {
@@ -21,10 +40,6 @@ const fakeFetch = async (url, opts) => {
   if (url.includes('/user/auth/login')) return rone({ jwt: 'token-rahasia' });
   if (url.includes('/user/info')) return rone({ name: 'Sari ML', rank_level: mlLevel, history_rank_level: 170 });
   if (url.includes('/user/stats')) return rone({ wc: 188, tc: 279 });
-  if (url.includes('/academy/ranks')) return rone({ records: [
-    { data: { bigrank_name: '传奇', minrank_name: 'Ⅳ', rankid_start: 111, rankid_end: 116, icon: 'https://wsrv.nl/?url=a' } },
-    { data: { bigrank_name: '百战神话', rankid_start: 161, rankid_end: 185, icon: 'https://jahat.test/a.png' } },
-  ] });
   if (url.endsWith('/wl')) return ok({ win: 10, lose: 4 });
   if (url.includes('opendota')) return ok({ profile: { personaname: 'Dendi' }, rank_tier: 53 });
   if (url.includes('playerNames')) return ok({ data: [{ id: 'a1', attributes: { name: 'Budi' } }] });
@@ -49,6 +64,13 @@ async function login(app, id) {
 }
 
 (async () => {
+  await testDirect();
+  const { fromHar } = require('./scripts/ml-har');
+  const entry = (url, text, headers = {}, method = 'POST') => ({ request: { url, method, postData: { text }, headers: Object.entries(headers).map(([name, value]) => ({ name, value })) } });
+  assert.deepStrictEqual(fromHar({ log: { entries: [
+    entry('https://m.test/a', 'roleId=1&zoneId=2'), entry('https://m.test/b', 'roleId=1&zoneId=2&vc=3'),
+    entry('https://m.test/c?x=1', '', { Authorization: 'rahasia', 'x-actid': '7' }),
+  ] } }), { ML_LOGIN_URL: 'https://m.test/b', ML_INFO_URL: 'https://m.test/c', ML_ACTID: '7', ML_APPID: '' });
   assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id' }), /APP_SECRET/);
   assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'x', DEV_LOGIN: '1' }).devLogin, false);
 
@@ -109,7 +131,7 @@ async function login(app, id) {
   assert.deepStrictEqual([(await code()).statusCode, (await code()).statusCode, (await code()).statusCode, (await code()).statusCode], [200, 200, 200, 429]);
 
   let linked = await link({ type: 'ml', roleId: '1', zoneId: '2', vc: '1234' });
-  assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '2', '5', '188', '91']);
+  assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '1', '5', '188', '91']);
   assert.strictEqual(linked.data.info, 'Tertinggi: Mythical Honor');
   assert(linked.data.credit.includes('Rone') && !JSON.stringify(linked).includes('token-rahasia'));
   const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = $1', [mine.id]))[0]);
@@ -122,7 +144,7 @@ async function login(app, id) {
   const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = $1', [mine.id]))[0];
   assert.strictEqual((await rankNow()).data.rank, 'Legend IV');
   await app.refreshDue(Date.now() + 6 * 60000);
-  assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon], ['Mythical Honor', '34', '']);
+  assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon.startsWith('https://wsrv.nl/')], ['Mythical Honor', '34', true]);
   // sumber gagal: data lama bertahan, pesannya tersimpan
   mlDown = true;
   await app.refreshDue(Date.now() + 12 * 60000);

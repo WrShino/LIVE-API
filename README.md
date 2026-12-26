@@ -43,6 +43,19 @@ Cadangan database (jadwalkan harian):
 Coba di komputer sendiri: salin `.env.example` jadi `.env`, hapus baris `BASE_URL`, `DOMAIN`, `APP_SECRET`,
 isi kunci yang dimiliki, lalu jalankan `MULAI.bat`.
 
+### Mobile Legends tanpa Rone
+
+Alamat endpoint Moonton tidak disertakan. Ambil dari akun sendiri:
+
+1. Buka halaman resmi mobilelegends.com yang meminta login dengan ID, Server, dan kode surat game.
+2. Tekan F12 > Network, centang Preserve log, lalu login dan buka profil Anda.
+3. Klik kanan daftar request > Save all as HAR (pilih yang menyertakan data sensitif kalau ditanya).
+Di mode langsung, tombol Kirim kode tidak mengirim apa pun: pemain meminta kode di situs resmi (ada CAPTCHA), lalu memasukkannya di sini.
+
+4. `node scripts/ml-har.js rekaman.har`, salin hasilnya ke `.env`, lalu **hapus file HAR** (isinya token Anda).
+
+Endpoint ini tidak didokumentasikan: bisa berubah kapan saja, dan memakainya dari server bisa melanggar syarat Moonton.
+
 Aturan Rone: layanan harus gratis tanpa iklan dan sponsor (selain itu perlu izin tertulis), kredit harus
 tampil (sudah otomatis di kartu), dan ada aturan baru mulai 1 Februari 2027. Baca HOSTED_API_TERMS.md mereka.
 

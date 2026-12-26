@@ -2,7 +2,9 @@
 const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode, expose: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Rone mengirim nama tingkat dalam bahasa Mandarin walau diminta lang=en.
+// Tabel tingkat diambil dari Rone Arena (26 Des 2026); ambil ulang kalau Moonton mengubah tingkatan.
+const RANKS = require('./ml-ranks.json');
+// Nama tingkat aslinya dalam bahasa Mandarin.
 const RANK_EN = {
   勇士: 'Warrior', 精英: 'Elite', 大师: 'Master', 宗师: 'Grandmaster', 史诗: 'Epic', 传奇: 'Legend',
   神话: 'Mythic', 百战神话: 'Mythical Honor', 荣耀神话: 'Mythical Immortal', 至尊神话: 'Mythical Glory',
@@ -14,7 +16,7 @@ const clean = (v) => String(v ?? '').trim().slice(0, 60);
 const need = (v, label) => { const s = clean(v); if (!s) throw fail(400, `${label} belum diisi.`); return s; };
 const oneOf = (v, list, label) => { if (!list.includes(v)) throw fail(400, `${label} tidak valid.`); return v; };
 
-function createProviders({ keys = {}, userAgent, mlOff, fetch }) {
+function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) {
   const cache = new Map();
   // Jeda antar request per sumber, dipakai bersama semua pengguna. shortcut: hitungan per proses; pindah ke Redis kalau server ditambah.
   const gate = (ms) => {
@@ -50,7 +52,9 @@ function createProviders({ keys = {}, userAgent, mlOff, fetch }) {
   }
   const bearer = (key, extra) => ({ headers: { Authorization: `Bearer ${key}`, ...extra } });
 
-  // ---------- Mobile Legends (Rone) ----------
+  // ---------- Mobile Legends ----------
+  // Langsung ke Moonton kalau alamat login dan profil diisi; kalau tidak, lewat Rone Arena.
+  const direct = !!(mlDirect.login && mlDirect.info);
   const roneGate = gate(250); // batas Rone 50 request / 10 detik per IP
   async function rone(route, { body, token } = {}) {
     const json = await request(roneGate, `https://arena.rone.dev/api${route}`, {
@@ -65,14 +69,44 @@ function createProviders({ keys = {}, userAgent, mlOff, fetch }) {
     if (json.code !== 0) throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
     return json.data;
   }
+  // Endpoint Moonton dipanggil seperti halaman web resminya: form, dengan token di header.
+  async function moonton(url, { form, headers } = {}) {
+    const json = await request(roneGate, url, {
+      method: form ? 'POST' : 'GET',
+      headers: {
+        'User-Agent': userAgent,
+        Origin: 'https://www.mobilelegends.com',
+        Referer: 'https://www.mobilelegends.com/',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        ...headers,
+      },
+      body: form && String(new URLSearchParams(form)),
+    });
+    if (json.code !== 0) throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
+    return json.data;
+  }
+  const api = direct ? {
+    // Situs resmi meminta CAPTCHA sebelum mengirim kode, jadi pemain memintanya sendiri di sana.
+    sendCode: async () => { throw fail(400, 'Minta kode di www.mobilelegends.com (login dengan ID dan Server), lalu masukkan kodenya di sini tanpa login di sana.'); },
+    login: (a, vc) => moonton(mlDirect.login, { form: { roleId: a.role_id, zoneId: a.zone_id, vc, referer: 'academy', type: 'web' } }),
+    info: (token) => moonton(mlDirect.info, {
+      form: {},
+      headers: { authorization: token, 'x-token': token, 'x-lang': 'en', ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
+    }),
+    stats: mlDirect.stats && ((token) => moonton(mlDirect.stats, { headers: { 'x-token': token, 'x-lang': 'en' } })),
+  } : {
+    sendCode: (a) => rone('/user/auth/send-vc', { body: a }),
+    login: (a, vc) => rone('/user/auth/login', { body: { ...a, vc } }),
+    info: (token) => rone('/user/info', { token }),
+    stats: (token) => rone('/user/stats', { token }),
+  };
   const account = ({ roleId, zoneId }) => {
     const role_id = Number(roleId), zone_id = Number(zoneId);
     if (!Number.isInteger(role_id) || !Number.isInteger(zone_id) || role_id <= 0 || zone_id <= 0) throw fail(400, 'ID dan Server harus angka.');
     return { role_id, zone_id };
   };
-  async function mlRank(level) {
-    const ranks = await cached('ml:ranks', DAY, async () => (await rone('/academy/ranks?size=100&lang=en')).records);
-    const r = ranks.map((x) => x.data).find((x) => level >= x.rankid_start && level <= x.rankid_end);
+  function mlRank(level) {
+    const r = RANKS.find((x) => level >= x.rankid_start && level <= x.rankid_end);
     // NFKC mengubah angka romawi satu karakter jadi huruf biasa. Mythic ke atas tidak punya divisi.
     const name = r ? [RANK_EN[r.bigrank_name] || r.bigrank_name, r.minrank_name?.normalize('NFKC')].filter(Boolean).join(' ') : `Rank level ${level}`;
     // Mythic ke atas (level 136+): bintang dihitung terus. Di bawahnya: bintang dalam satu divisi.
@@ -84,28 +118,31 @@ function createProviders({ keys = {}, userAgent, mlOff, fetch }) {
 
   const ml = {
     label: 'Mobile Legends',
-    credit: 'Data from Rone Arena API. Game data © Moonton.',
+    // Tabel tingkat berasal dari Rone, jadi kreditnya tetap ditulis di mode langsung.
+    credit: direct ? 'Rank table from Rone Arena. Game data © Moonton.' : 'Data from Rone Arena API. Game data © Moonton.',
     needsCode: true,
     enabled: !mlOff,
     fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server' }, { name: 'vc', label: 'Kode dari surat game' }],
-    sendCode: (input) => rone('/user/auth/send-vc', { body: account(input) }),
+    sendCode: (input) => api.sendCode(account(input)),
     // Kode hanya diteruskan sekali; yang disimpan token hasilnya.
     async connect(input) {
       const vc = Number(input.vc);
       if (!Number.isInteger(vc) || vc <= 0) throw fail(400, 'Kode harus angka.');
-      return { token: (await rone('/user/auth/login', { body: { ...account(input), vc } })).jwt };
+      const { jwt } = await api.login(account(input), vc);
+      if (!jwt) throw fail(502, 'Jawaban sumber data rusak.');
+      return { token: jwt };
     },
     async load({ token }) {
-      const p = await rone('/user/info', { token });
-      const now = await mlRank(p.rank_level);
+      const p = await api.info(token);
+      const now = mlRank(p.rank_level);
       let record = {};
-      try {
-        const s = await rone('/user/stats', { token });
+      if (api.stats) try {
+        const s = await api.stats(token);
         if (s.tc >= s.wc) record = { wins: s.wc, losses: s.tc - s.wc };
       } catch { /* menang/kalah opsional */ }
       return {
         name: p.name, rank: now.name, rankIcon: now.icon, stars: now.stars, starsMax: now.starsMax, ...record,
-        info: `Tertinggi: ${(await mlRank(p.history_rank_level)).name}`,
+        info: `Tertinggi: ${mlRank(p.history_rank_level).name}`,
       };
     },
   };
