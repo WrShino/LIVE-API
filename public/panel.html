@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Overlay Game</title>
+<style>
+  :root { --bg:#0f1220; --card:#1a1f33; --line:#323a5c; --text:#eef0f8; --muted:#a9b0cc; --accent:#f5b301; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: auto; padding: 20px 16px 90px; display: grid; gap: 16px; grid-template-columns: 1fr 340px; align-items: start; }
+  header { grid-column: 1 / -1; }
+  h1 { margin: 0; } h2 { margin: 0 0 8px; font-size: 19px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; margin: 10px 0 0; font-weight: 600; }
+  small, .hint { display: block; color: var(--muted); font-weight: 400; font-size: 14px; }
+  input, select { width: 100%; margin-top: 4px; padding: 11px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  button { font: inherit; font-weight: 700; padding: 12px 16px; margin-top: 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #1b1400; cursor: pointer; }
+  button.alt { background: transparent; color: var(--text); border-color: var(--line); }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 3px solid #7db3ff; outline-offset: 2px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .games button { margin: 0; }
+  .games button[aria-pressed="false"] { background: transparent; color: var(--text); border-color: var(--line); }
+  summary { cursor: pointer; font-weight: 700; margin-top: 8px; }
+  a { color: var(--accent); }
+  aside { position: sticky; top: 12px; }
+  iframe { width: 100%; height: 420px; border: 0; border-radius: 10px; color-scheme: normal; background: repeating-conic-gradient(#555 0 25%, #444 0 50%) 0 0 / 24px 24px; }
+  #msg { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: min(94%, 600px); padding: 12px 16px; border-radius: 10px; background: #2b3252; font-weight: 600; text-align: center; }
+  #msg:empty { display: none; }
+  #msg.ok { background: #14633a; } #msg.bad { background: #8d2430; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } aside { position: static; } }
+</style>
+
+<main>
+  <header>
+    <h1>Panel Overlay Game</h1>
+    <span class="hint">Tampilkan rank dan counter di layar live Anda. Biarkan jendela hitam aplikasi tetap terbuka selama live.</span>
+  </header>
+
+  <div>
+    <section>
+      <h2>1. Pasang di OBS <small>cukup sekali saja</small></h2>
+      <ol>
+        <li>Tekan tombol <b>Salin alamat</b> di bawah.</li>
+        <li>Di OBS, pada kotak <b>Sources</b>, tekan <b>+</b> lalu pilih <b>Browser</b>.</li>
+        <li>Tempel alamat ke kolom <b>URL</b>. Isi Width <b>450</b> dan Height <b>500</b>, lalu tekan OK.</li>
+        <li>Geser kotaknya ke posisi yang Anda mau.</li>
+      </ol>
+      <input id="ov" readonly aria-label="Alamat overlay">
+      <button id="copy" type="button">Salin alamat</button>
+    </section>
+
+    <section>
+      <h2>2. Pilih game</h2>
+      <div class="games" role="group" aria-label="Pilih game">
+        <button type="button" data-game="Mobile Legends">Mobile Legends</button>
+        <button type="button" data-game="PUBG">PUBG PC / Konsol</button>
+        <button type="button" data-game="PUBG Mobile">PUBG Mobile</button>
+        <button type="button" data-game="Honor of Kings">Honor of Kings</button>
+      </div>
+    </section>
+
+    <section data-for="Mobile Legends">
+      <h2>3. Ambil rank otomatis</h2>
+      <span class="hint">Hanya untuk akun Anda sendiri. Login memakai layanan pihak ketiga (Rone Arena API), bukan resmi dari Moonton. Kalau ragu, lewati dan isi sendiri di bawah.</span>
+      <form id="ml">
+        <label>ID Game<small>Buka profil di game. Contoh tulisan: 12345678 (1234). ID adalah angka depan.</small>
+          <input name="roleId" inputmode="numeric" pattern="\d+" required></label>
+        <label>Server<small>Angka di dalam kurung.</small>
+          <input name="zoneId" inputmode="numeric" pattern="\d+" required></label>
+        <button type="button" id="code">Langkah 1: Kirim kode</button>
+        <label>Kode 4 angka<small>Buka kotak surat di dalam game. Kode berlaku 5 menit.</small>
+          <input name="vc" inputmode="numeric" autocomplete="off"></label>
+        <button type="button" id="login">Langkah 2: Masuk</button>
+        <button type="button" id="profile">Langkah 3: Tampilkan rank</button>
+      </form>
+    </section>
+
+    <section data-for="PUBG">
+      <h2>3. Ambil rank otomatis</h2>
+      <details id="keybox">
+        <summary>Kunci PUBG (gratis, cukup sekali) <span id="keystat"></span></summary>
+        <ol>
+          <li>Buka <a href="https://developer.pubg.com" target="_blank" rel="noopener">developer.pubg.com</a> dan daftar.</li>
+          <li>Buat aplikasi baru, lalu salin teks panjang bertuliskan <b>API Key</b>.</li>
+          <li>Tempel di sini dan tekan Simpan. Kunci hanya disimpan di komputer Anda. Jangan tampilkan saat live.</li>
+        </ol>
+        <form id="settings">
+          <label>Kunci PUBG<input name="pubgKey" type="password" autocomplete="off" required></label>
+          <button>Simpan kunci</button>
+        </form>
+      </details>
+      <form id="pubg">
+        <label>Nama pemain<small>Persis seperti di game, huruf besar/kecil berpengaruh.</small><input name="name" required></label>
+        <label>Main di<select name="platform"><option value="steam">PC (Steam)</option><option value="kakao">PC (Kakao)</option><option value="psn">PlayStation</option><option value="xbox">Xbox</option></select></label>
+        <label>Wilayah peringkat<select name="area"><option value="sea">Asia Tenggara (PC)</option><option value="as">Asia</option><option value="eu">Eropa</option><option value="na">Amerika Utara</option></select></label>
+        <label>Mode<select name="mode"><option value="squad-fpp">Squad, tampilan orang pertama (FPP)</option><option value="squad">Squad, orang ketiga (TPP)</option><option value="duo-fpp">Duo FPP</option><option value="duo">Duo TPP</option><option value="solo-fpp">Solo FPP</option><option value="solo">Solo TPP</option></select></label>
+        <button>Tampilkan rank</button>
+      </form>
+    </section>
+
+    <section>
+      <details id="manualbox">
+        <summary>Isi sendiri</summary>
+        <span class="hint">Untuk data yang tidak bisa diambil otomatis. Kosongkan yang tidak perlu.</span>
+        <form id="manual">
+          <label>Nama<input name="name"></label>
+          <label>Rank<input name="rank" placeholder="Contoh: Mythic 25 bintang"></label>
+          <label>Jumlah bintang<input name="stars" inputmode="numeric" placeholder="Contoh: 100"></label>
+          <label>Target bintang<small>Untuk bar kemajuan.</small><input name="starsMax" inputmode="numeric" placeholder="Contoh: 1000"></label>
+          <label>Menang<input name="wins" inputmode="numeric" placeholder="Contoh: 188"></label>
+          <label>Kalah<input name="losses" inputmode="numeric" placeholder="Contoh: 91"></label>
+          <label>Hero Power<input name="heroPower" placeholder="Contoh: 2.450 (Fanny)"></label>
+          <label>Peringkat top global<input name="topGlobal" placeholder="Contoh: #12 Indonesia"></label>
+          <label>Catatan<input name="info" placeholder="Contoh: Push rank malam ini"></label>
+          <button>Tampilkan di layar</button>
+        </form>
+      </details>
+    </section>
+
+    <section data-for="Mobile Legends">
+      <h2>Bantuan lawan musuh <small>opsional</small></h2>
+      <form id="counter">
+        <label>Hero musuh<small>Ketik namanya, lalu pilih dari daftar.</small><input name="hero" list="heroes" required></label>
+        <datalist id="heroes"></datalist>
+        <button>Tampilkan hero lawannya</button>
+      </form>
+      <label>Saran item<select id="items"></select></label>
+      <button type="button" id="showItems">Tampilkan item</button>
+      <button type="button" class="alt" id="clear">Sembunyikan saran</button>
+    </section>
+  </div>
+
+  <aside>
+    <section>
+      <h2>Yang dilihat penonton</h2>
+      <iframe src="/overlay" title="Pratinjau overlay"></iframe>
+      <span class="hint">Kotak-kotak abu-abu berarti transparan. Kalau kosong, belum ada data yang ditampilkan.</span>
+      <button type="button" class="alt" id="hide">Kosongkan layar</button>
+    </section>
+  </aside>
+</main>
+<div id="msg" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const data = (f) => Object.fromEntries(new FormData(f));
+const EMPTY = { game: '', name: '', rank: '', rankIcon: '', stars: '', starsMax: '', wins: '', losses: '', heroPower: '', topGlobal: '', info: '', counterTitle: '', counters: [] };
+let game = 'Mobile Legends', timer;
+
+function say(text, kind = '') {
+  clearTimeout(timer);
+  $('msg').textContent = text;
+  $('msg').className = kind;
+  if (kind === 'ok') timer = setTimeout(() => say(''), 4000);
+}
+
+async function call(url, body, done = 'Berhasil.') {
+  say('Tunggu sebentar...');
+  const buttons = document.querySelectorAll('button');
+  buttons.forEach((b) => (b.disabled = true));
+  try {
+    const res = await fetch(url, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error);
+    say(done, 'ok');
+    return json;
+  } catch (e) {
+    say(e instanceof TypeError ? 'Aplikasi mati. Buka lagi MULAI.bat.' : e.message, 'bad');
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+function pick(name) {
+  game = name;
+  document.querySelectorAll('[data-game]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.game === name));
+  document.querySelectorAll('[data-for]').forEach((s) => (s.hidden = s.dataset.for !== name));
+  $('manualbox').open = name === 'PUBG Mobile' || name === 'Honor of Kings';
+  try { localStorage.game = name; } catch {}
+}
+document.querySelectorAll('[data-game]').forEach((b) => (b.onclick = () => pick(b.dataset.game)));
+
+// Ingat isian ID dan nama supaya tidak mengetik ulang (kode dan kunci tidak disimpan).
+for (const field of document.querySelectorAll('#ml [name=roleId], #ml [name=zoneId], #pubg [name]')) {
+  const key = 'f.' + field.form.id + '.' + field.name;
+  try { if (localStorage[key]) field.value = localStorage[key]; } catch {}
+  field.onchange = () => { try { localStorage[key] = field.value; } catch {} };
+}
+
+const submit = (form, fn) => $(form).addEventListener('submit', (e) => { e.preventDefault(); fn(data(e.target)); });
+const valid = (names) => names.every((n) => $('ml').elements[n].reportValidity());
+
+$('code').onclick = () => valid(['roleId', 'zoneId']) && call('/api/ml/code', data($('ml')), 'Kode terkirim. Cek kotak surat di game.');
+$('login').onclick = () => valid(['roleId', 'zoneId']) && call('/api/ml/login', data($('ml')), 'Sudah masuk. Sekarang tekan Langkah 3.');
+$('profile').onclick = () => call('/api/ml/profile', {}, 'Rank sudah tampil di layar.');
+$('ml').addEventListener('submit', (e) => e.preventDefault());
+
+submit('pubg', (f) => {
+  const prefix = f.platform === 'psn' || f.platform === 'xbox' ? f.platform : 'pc';
+  const q = new URLSearchParams({ name: f.name.trim(), platform: f.platform, mode: f.mode, region: `${prefix}-${f.area}` });
+  call('/api/pubg?' + q, null, 'Rank sudah tampil di layar.');
+});
+
+submit('settings', async (f) => {
+  if (await call('/api/settings', f, 'Kunci tersimpan.')) { $('settings').reset(); keyStatus(true); }
+});
+
+submit('manual', async (f) => {
+  const current = await (await fetch('/api/state')).json().catch(() => ({}));
+  // Game sama: isian kosong tidak menghapus data otomatis. Ganti game: mulai bersih.
+  const filled = Object.fromEntries(Object.entries(f).filter(([, v]) => v.trim()));
+  call('/api/state', current.game === game ? filled : { ...EMPTY, ...f, game }, 'Sudah tampil di layar.');
+});
+
+submit('counter', (f) => call('/api/ml/counter?' + new URLSearchParams(f), null, 'Saran sudah tampil di layar.'));
+let itemData = {};
+fetch('/api/items').then((r) => r.json()).then((d) => { itemData = d; $('items').append(...Object.keys(d).map((k) => new Option(k))); });
+$('showItems').onclick = () => call('/api/state', { counterTitle: $('items').value, counters: itemData[$('items').value] }, 'Item sudah tampil di layar.');
+$('clear').onclick = () => call('/api/state', { counterTitle: '', counters: [] }, 'Saran disembunyikan.');
+$('hide').onclick = () => call('/api/state', EMPTY, 'Layar sudah dikosongkan.');
+
+fetch('/api/ml/heroes').then((r) => (r.ok ? r.json() : [])).then((l) => $('heroes').append(...l.map((h) => new Option(h.name))));
+
+const keyStatus = (has) => { $('keystat').textContent = has ? '✓ sudah tersimpan' : '(belum diisi)'; $('keybox').open = !has; };
+fetch('/api/settings').then((r) => r.json()).then((s) => keyStatus(s.hasPubgKey));
+
+$('ov').value = location.origin + '/overlay';
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('ov').value); say('Alamat tersalin.', 'ok'); }
+  catch { $('ov').select(); say('Tekan Ctrl+C untuk menyalin.'); }
+};
+try { pick(localStorage.game || game); } catch { pick(game); }
+</script>

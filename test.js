@@ -1,0 +1,155 @@
+const assert = require('assert');
+const { openDb } = require('./src/db');
+const { buildApp } = require('./src/app');
+const { loadConfig } = require('./src/config');
+
+const base = 'http://app.test';
+const config = {
+  baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
+  oauth: { google: { id: 'gid', secret: 's' }, discord: {} },
+  keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k' },
+};
+let who = 'u1';
+let mlLevel = 113, mlDown = false;
+const fakeFetch = async (url, opts) => {
+  const ok = (data) => Response.json(data);
+  const rone = (data) => ok({ code: 0, data });
+  if (url.includes('oauth2.googleapis.com/token')) return ok({ access_token: 'a' });
+  if (url.includes('openidconnect')) return ok({ sub: who, name: 'Sari ' + who });
+  if (mlDown && url.includes('rone.dev')) return new Response('', { status: 401 });
+  if (url.includes('send-vc')) return rone({});
+  if (url.includes('/user/auth/login')) return rone({ jwt: 'token-rahasia' });
+  if (url.includes('/user/info')) return rone({ name: 'Sari ML', rank_level: mlLevel, history_rank_level: 170 });
+  if (url.includes('/user/stats')) return rone({ wc: 188, tc: 279 });
+  if (url.includes('/academy/ranks')) return rone({ records: [
+    { data: { bigrank_name: '传奇', minrank_name: 'Ⅳ', rankid_start: 111, rankid_end: 116, icon: 'https://wsrv.nl/?url=a' } },
+    { data: { bigrank_name: '百战神话', rankid_start: 161, rankid_end: 185, icon: 'https://jahat.test/a.png' } },
+  ] });
+  if (url.endsWith('/wl')) return ok({ win: 10, lose: 4 });
+  if (url.includes('opendota')) return ok({ profile: { personaname: 'Dendi' }, rank_tier: 53 });
+  if (url.includes('playerNames')) return ok({ data: [{ id: 'a1', attributes: { name: 'Budi' } }] });
+  if (url.includes('/seasons') && url.includes('/ranked')) return ok({ data: { attributes: { rankedGameModeStats: { squad: { currentTier: { tier: 'Gold', subTier: '2' }, currentRankPoint: 1700, roundsPlayed: 20, wins: 3, kda: 2.5 } } } } });
+  if (url.endsWith('/seasons')) return ok({ data: [{ id: 's1', attributes: { isCurrentSeason: true } }] });
+  if (url.includes('/leaderboards/')) return ok({ included: [{ id: 'a1', attributes: { rank: 7 } }] });
+  if (url.includes('faceit') && url.includes('/stats/')) return ok({ lifetime: { Matches: '30', Wins: '18', 'Average K/D Ratio': '1.2' } });
+  if (url.includes('faceit')) return ok({ player_id: 'p1', nickname: 'Ace', games: { cs2: { skill_level: 8, faceit_elo: 1600 } } });
+  if (url.includes('clashroyale')) return ok({ name: 'Raja', arena: { name: 'Arena 15' }, trophies: 6000, bestTrophies: 6500, wins: 5, losses: 2 });
+  if (url.includes('brawlstars')) return ok({ name: 'Bintang', trophies: 900, highestTrophies: 950, '3vs3Victories': 40 });
+  throw new Error('URL tak dikenal ' + url);
+};
+
+async function login(app, id) {
+  who = id;
+  const start = await app.inject('/auth/google');
+  const state = new URL(start.headers.location).searchParams.get('state');
+  const done = await app.inject({ url: `/auth/google/callback?code=c&state=${state}`, cookies: { oauth_state: state } });
+  const sid = done.cookies.find((c) => c.name === 'sid');
+  assert(sid.httpOnly && sid.sameSite === 'Lax');
+  return { sid: sid.value };
+}
+
+(async () => {
+  assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id' }), /APP_SECRET/);
+  assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'x', DEV_LOGIN: '1' }).devLogin, false);
+
+  const db = await openDb({});
+  const app = await buildApp({ db, config, fetch: fakeFetch });
+  const req = (method, url, cookies, payload, origin = base) => app.inject({ method, url, cookies, payload, headers: { origin } });
+
+  assert.strictEqual((await app.inject('/api/v1/me')).statusCode, 401);
+  assert.strictEqual((await app.inject('/auth-dev')).statusCode, 404);
+  assert.strictEqual((await app.inject('/auth/google/callback?code=c&state=palsu')).headers.location, '/?gagal=1');
+
+  const a = await login(app, 'u1');
+  const b = await login(app, 'u2');
+  const [mine] = (await req('GET', '/api/v1/overlays', a)).json();
+  const path = new URL(mine.url).pathname;
+
+  // orang lain tidak boleh menyentuh overlay saya, dan situs lain ditolak
+  assert.strictEqual((await req('PATCH', `/api/v1/overlays/${mine.id}`, b, { name: 'x' })).statusCode, 404);
+  assert.strictEqual((await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { name: 'x' }, 'https://jahat.test')).statusCode, 403);
+  assert.strictEqual((await req('PATCH', '/api/v1/overlays/bukan-uuid', a, {})).statusCode, 404);
+
+  // pembaruan langsung sampai ke overlay
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const stream = await fetch(`http://127.0.0.1:${app.server.address().port}${path}/events`);
+  const reader = stream.body.getReader();
+  const until = async (text) => {
+    let seen = '';
+    while (!seen.includes(text)) {
+      const { value, done } = await reader.read();
+      if (done) return 'TUTUP';
+      seen += Buffer.from(value).toString();
+    }
+    return seen;
+  };
+  await until('"theme":"neon"');
+  const patched = (await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { name: 'Sari', rank: 'x'.repeat(200), theme: 'aneh', jahat: 1 })).json().data;
+  assert.deepStrictEqual([patched.rank.length, patched.theme, patched.jahat], [80, 'neon', undefined]);
+  await until('"name":"Sari"');
+
+  // ganti alamat: yang lama mati
+  const next = (await req('POST', `/api/v1/overlays/${mine.id}/rotate`, a)).json();
+  assert.notStrictEqual(next.url, mine.url);
+  assert.strictEqual(await until('tidak-akan-ada'), 'TUTUP');
+  assert.strictEqual((await app.inject(`${path}/events`)).statusCode, 404);
+  assert.strictEqual(next.data.name, 'Sari');
+
+  // batas jumlah, termasuk klik serentak
+  const codes = await Promise.all(Array.from({ length: 8 }, () => req('POST', '/api/v1/overlays', a)));
+  assert.strictEqual(codes.filter((r) => r.statusCode === 200).length, 4);
+
+  // ---------- rank otomatis ----------
+  const src = `/api/v1/overlays/${mine.id}/source`;
+  const link = async (body) => { const r = await req('PUT', src, a, body); assert.strictEqual(r.statusCode, 200, r.body); return r.json(); };
+  assert.strictEqual((await req('PUT', src, b, { type: 'dota', steam: '1' })).statusCode, 404);
+  assert.strictEqual((await req('PUT', src, a, { type: '__proto__' })).statusCode, 400);
+
+  const code = () => req('POST', `/api/v1/overlays/${mine.id}/ml/code`, a, { roleId: 1, zoneId: 2 });
+  assert.deepStrictEqual([(await code()).statusCode, (await code()).statusCode, (await code()).statusCode, (await code()).statusCode], [200, 200, 200, 429]);
+
+  let linked = await link({ type: 'ml', roleId: '1', zoneId: '2', vc: '1234' });
+  assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '2', '5', '188', '91']);
+  assert.strictEqual(linked.data.info, 'Tertinggi: Mythical Honor');
+  assert(linked.data.credit.includes('Rone') && !JSON.stringify(linked).includes('token-rahasia'));
+  const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = $1', [mine.id]))[0]);
+  assert(!stored.includes('token-rahasia') && !stored.includes('1234'), 'token terenkripsi, kode tidak disimpan');
+
+  // penyegaran otomatis hanya untuk overlay yang sedang dibuka, dan hanya setelah 5 menit
+  const live = await fetch(`http://127.0.0.1:${app.server.address().port}${new URL(linked.url).pathname}/events`);
+  mlLevel = 170;
+  await app.refreshDue();
+  const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = $1', [mine.id]))[0];
+  assert.strictEqual((await rankNow()).data.rank, 'Legend IV');
+  await app.refreshDue(Date.now() + 6 * 60000);
+  assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon], ['Mythical Honor', '34', '']);
+  // sumber gagal: data lama bertahan, pesannya tersimpan
+  mlDown = true;
+  await app.refreshDue(Date.now() + 12 * 60000);
+  assert.strictEqual((await rankNow()).data.rank, 'Mythical Honor');
+  assert(/menolak/.test((await rankNow()).source.error));
+  assert.strictEqual((await req('PUT', src, a, { type: 'ml', roleId: 1, zoneId: 2, vc: 1 })).statusCode, 400, 'bukan 401');
+  mlDown = false;
+  await live.body.cancel();
+
+  const dota = await link({ type: 'dota', steam: 'https://steamcommunity.com/profiles/76561197960265729/' });
+  assert.deepStrictEqual([dota.data.rank, dota.data.stars, dota.data.wins, dota.data.info], ['Legend', '3', '10', '']);
+  assert.strictEqual((await link({ type: 'pubg', username: 'Budi', platform: 'steam', region: 'pc-sea', mode: 'squad' })).data.topGlobal, '#7 pc-sea');
+  assert.strictEqual((await link({ type: 'faceit', nickname: 'Ace' })).data.losses, '12');
+  assert.strictEqual((await link({ type: 'clashroyale', tag: '#2pp' })).data.rank, 'Arena 15');
+  assert.strictEqual((await link({ type: 'brawlstars', tag: '2PP' })).data.rank, '900 Piala');
+  assert.strictEqual((await req('PUT', src, a, { type: 'clashroyale', tag: '../x' })).statusCode, 400);
+  assert.strictEqual((await req('DELETE', src, a)).json().source, null);
+  assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/refresh`, a)).statusCode, 400);
+
+  assert.strictEqual((await req('DELETE', '/api/v1/me', a)).statusCode, 200);
+  assert.strictEqual((await app.inject({ url: '/api/v1/me', cookies: a })).statusCode, 401);
+  assert.strictEqual((await db.query('SELECT count(*)::int AS n FROM overlays'))[0].n, 0);
+
+  for (const url of ['/', '/otomatis', '/obs', '/akun', '/fonts.css', '/fonts/barlow-latin-400-normal.woff2', '/app.js', '/app.css', '/overlay.js', '/overlay.css', '/health', new URL(next.url).pathname]) {
+    assert.strictEqual((await app.inject(url)).statusCode, 200, url);
+  }
+  await app.close();
+  await db.close();
+  console.log('Semua tes lulus');
+})().catch((e) => { console.error(e); process.exit(1); });

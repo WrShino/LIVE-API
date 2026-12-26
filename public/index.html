@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay Game</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="data:,">
+
+<section id="login" hidden>
+  <div class="intro">
+    <p class="brand">Overlay Game</p>
+    <h1>Rank Anda, tampil di layar live.</h1>
+    <ol>
+      <li>Masuk dengan akun Google atau Discord.</li>
+      <li>Hubungkan game, atau ketik sendiri datanya.</li>
+      <li>Tempel satu alamat ke OBS.</li>
+    </ol>
+    <div class="actions">
+      <a class="btn" id="google" href="/auth/google" hidden>Masuk dengan Google</a>
+      <a class="btn" id="discord" href="/auth/discord" hidden>Masuk dengan Discord</a>
+      <a class="btn quiet" id="dev" href="/auth-dev" hidden>Masuk mode coba</a>
+    </div>
+    <p id="nologin" class="note" hidden>Cara masuk belum diatur oleh pengelola.</p>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <p class="brand">Overlay Game</p>
+    <div class="overlaypick">
+      <label for="pick">Overlay</label>
+      <select id="pick"></select>
+      <button class="quiet" id="add">Tambah</button>
+    </div>
+    <div class="user"><span id="who"></span><button class="link" id="logout">Keluar</button></div>
+  </header>
+
+  <nav class="tabs" aria-label="Menu">
+    <a href="/otomatis">Rank otomatis</a>
+    <a href="/manual">Isi manual</a>
+    <a href="/saran">Saran lawan</a>
+    <a href="/tampilan">Tampilan</a>
+    <a href="/obs">Pasang di OBS</a>
+    <a href="/akun">Akun</a>
+  </nav>
+
+  <div class="stage">
+    <main>
+      <section data-page="/otomatis">
+        <h1>Rank otomatis</h1>
+        <p class="lead">Hubungkan akun game sekali. Selama overlay terbuka, datanya disegarkan tiap 5 menit.</p>
+        <div id="linked" class="connected" hidden>
+          <p id="status"></p>
+          <button id="refresh">Segarkan sekarang</button>
+          <button class="quiet" id="unlink">Putuskan</button>
+          <p class="note">Selama terhubung, isian manual untuk rank akan tertimpa. Untuk ganti game atau akun, putuskan dulu.</p>
+        </div>
+        <form id="auto">
+          <fieldset><legend>Game</legend><div id="ptype" class="choices"></div></fieldset>
+          <div id="pfields" class="fields"></div>
+          <p class="note" id="pnote" hidden>Kode dikirim ke kotak surat di dalam game. Kami tidak menyimpan kodenya, hanya token terenkripsi untuk membaca data akun Anda. Datanya diproses lewat Rone Arena, layanan pihak ketiga yang tidak resmi dari Moonton.</p>
+          <div class="actions">
+            <button type="button" class="quiet" id="sendcode" hidden>Kirim kode</button>
+            <button>Hubungkan</button>
+          </div>
+        </form>
+      </section>
+
+      <section data-page="/manual">
+        <h1>Isi manual</h1>
+        <p class="lead">Untuk Honor of Kings, Free Fire, PUBG Mobile, dan game lain tanpa sumber otomatis.</p>
+        <form id="form">
+          <div class="fields two">
+            <label>Game <input name="game" list="games" maxlength="80"></label>
+            <label>Nama <input name="name" maxlength="80"></label>
+          </div>
+          <datalist id="games"><option>Mobile Legends</option><option>Honor of Kings</option><option>Free Fire</option><option>PUBG Mobile</option><option>Valorant</option><option>Roblox</option></datalist>
+          <div class="fields">
+            <label>Rank <input name="rank" maxlength="80" placeholder="Contoh: Mythical Honor"></label>
+          </div>
+          <div class="fields two">
+            <label>Bintang <input name="stars" inputmode="numeric" maxlength="8"></label>
+            <label>Target bintang <input name="starsMax" inputmode="numeric" maxlength="8"></label>
+            <label>Menang <input name="wins" inputmode="numeric" maxlength="8"></label>
+            <label>Kalah <input name="losses" inputmode="numeric" maxlength="8"></label>
+            <label>Hero power <input name="heroPower" maxlength="80"></label>
+            <label>Peringkat global <input name="topGlobal" maxlength="80"></label>
+          </div>
+          <div class="fields"><label>Catatan <input name="info" maxlength="80"></label></div>
+          <div class="actions">
+            <button>Tampilkan di layar</button>
+            <button type="button" class="quiet" id="clear">Kosongkan layar</button>
+          </div>
+        </form>
+      </section>
+
+      <section data-page="/saran">
+        <h1>Saran lawan</h1>
+        <p class="lead">Daftar pendek di bawah kartu rank, misalnya item atau hero penangkal.</p>
+        <div class="fields">
+          <label>Judul <input id="ctitle" maxlength="80" placeholder="Contoh: Lawan Fanny"></label>
+          <label>Isi, satu per baris <textarea id="clist" rows="6"></textarea></label>
+        </div>
+        <div class="actions">
+          <button id="cshow">Tampilkan saran</button>
+          <button class="quiet" id="chide">Sembunyikan</button>
+        </div>
+      </section>
+
+      <section data-page="/tampilan">
+        <h1>Tampilan</h1>
+        <p class="lead">Pilih gaya kartu. OBS berubah sendiri, tidak perlu dipasang ulang.</p>
+        <fieldset><legend>Gaya kartu</legend>
+          <div id="theme" class="choices tall">
+            <label><input type="radio" name="theme" value="neon"><span><b>Gelap</b> Untuk kebanyakan game.</span></label>
+            <label><input type="radio" name="theme" value="terang"><span><b>Terang</b> Untuk latar game yang gelap.</span></label>
+            <label><input type="radio" name="theme" value="minimal"><span><b>Polos</b> Tanpa lambang, latar tembus.</span></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section data-page="/obs">
+        <h1>Pasang di OBS</h1>
+        <p class="lead">Cukup sekali untuk tiap overlay.</p>
+        <ol class="steps">
+          <li>Salin alamat overlay di bawah.</li>
+          <li>Di OBS, pada kotak <b>Sources</b>, tekan <b>+</b> lalu pilih <b>Browser</b>.</li>
+          <li>Tempel ke kolom <b>URL</b>. Isi <b>Width</b> 450 dan <b>Height</b> 500.</li>
+        </ol>
+        <div class="fields"><label>Alamat overlay <input id="url" type="password" readonly></label></div>
+        <p class="note">Alamat ini rahasia. Jangan sampai terlihat saat live.</p>
+        <div class="actions">
+          <button id="copy">Salin alamat</button>
+          <button class="quiet" id="rotate">Ganti alamat</button>
+        </div>
+      </section>
+
+      <section data-page="/akun">
+        <h1>Akun</h1>
+        <p class="lead">Menghapus akun ikut menghapus semua overlay dan sambungan game. Tidak bisa dibatalkan.</p>
+        <button class="danger" id="remove">Hapus akun dan semua data</button>
+      </section>
+    </main>
+
+    <aside aria-label="Pratinjau">
+      <div class="monitorhead"><h2>Di layar penonton</h2><span id="tally"></span></div>
+      <div class="monitor">
+        <iframe id="preview" title="Pratinjau overlay"></iframe>
+        <p id="empty">Belum ada yang tampil. Hubungkan game atau isi manual.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+<script src="/app.js"></script>

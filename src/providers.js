@@ -1,0 +1,246 @@
+// Sumber rank otomatis. Tiap sumber: kolom yang diisi pengguna, lalu load() yang mengembalikan isi kartu.
+const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode, expose: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Rone mengirim nama tingkat dalam bahasa Mandarin walau diminta lang=en.
+const RANK_EN = {
+  勇士: 'Warrior', 精英: 'Elite', 大师: 'Master', 宗师: 'Grandmaster', 史诗: 'Epic', 传奇: 'Legend',
+  神话: 'Mythic', 百战神话: 'Mythical Honor', 荣耀神话: 'Mythical Immortal', 至尊神话: 'Mythical Glory',
+};
+const DOTA_MEDAL = ['', 'Herald', 'Guardian', 'Crusader', 'Archon', 'Legend', 'Ancient', 'Divine', 'Immortal'];
+const DAY = 86400000;
+
+const clean = (v) => String(v ?? '').trim().slice(0, 60);
+const need = (v, label) => { const s = clean(v); if (!s) throw fail(400, `${label} belum diisi.`); return s; };
+const oneOf = (v, list, label) => { if (!list.includes(v)) throw fail(400, `${label} tidak valid.`); return v; };
+
+function createProviders({ keys = {}, userAgent, mlOff, fetch }) {
+  const cache = new Map();
+  // Jeda antar request per sumber, dipakai bersama semua pengguna. shortcut: hitungan per proses; pindah ke Redis kalau server ditambah.
+  const gate = (ms) => {
+    let next = 0;
+    return async () => {
+      const now = Date.now();
+      const at = Math.max(now, next);
+      if (at - now > 20000) throw fail(429, 'Sedang ramai. Coba lagi sebentar lagi.');
+      next = at + ms;
+      if (at > now) await sleep(at - now);
+    };
+  };
+
+  // Kesalahan dari sumber data tidak boleh berkode 401: dasbor akan mengira sesi kita habis.
+  async function request(wait, url, opts = {}) {
+    await wait();
+    let res;
+    try { res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) }); }
+    catch { throw fail(502, 'Sumber data tidak bisa dihubungi.'); }
+    if (res.status === 429) throw fail(429, 'Sumber data membatasi request. Coba lagi beberapa menit.');
+    if (res.status === 401 || res.status === 403) throw fail(400, 'Sumber data menolak akses. Hubungkan ulang; kalau tetap gagal, hubungi pengelola.');
+    if (res.status === 404) throw fail(404, 'Akun tidak ditemukan. Periksa ejaannya.');
+    if (!res.ok) throw fail(502, `Sumber data menjawab ${res.status}.`);
+    try { return await res.json(); } catch { throw fail(502, 'Jawaban sumber data rusak.'); }
+  }
+  async function cached(key, ttl, load) {
+    const hit = cache.get(key);
+    if (hit && hit.until > Date.now()) return hit.value;
+    const value = await load();
+    if (cache.size >= 5000) cache.delete(cache.keys().next().value);
+    cache.set(key, { value, until: Date.now() + ttl });
+    return value;
+  }
+  const bearer = (key, extra) => ({ headers: { Authorization: `Bearer ${key}`, ...extra } });
+
+  // ---------- Mobile Legends (Rone) ----------
+  const roneGate = gate(250); // batas Rone 50 request / 10 detik per IP
+  async function rone(route, { body, token } = {}) {
+    const json = await request(roneGate, `https://arena.rone.dev/api${route}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'User-Agent': userAgent,
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: body && JSON.stringify(body),
+    });
+    if (json.code !== 0) throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
+    return json.data;
+  }
+  const account = ({ roleId, zoneId }) => {
+    const role_id = Number(roleId), zone_id = Number(zoneId);
+    if (!Number.isInteger(role_id) || !Number.isInteger(zone_id) || role_id <= 0 || zone_id <= 0) throw fail(400, 'ID dan Server harus angka.');
+    return { role_id, zone_id };
+  };
+  async function mlRank(level) {
+    const ranks = await cached('ml:ranks', DAY, async () => (await rone('/academy/ranks?size=100&lang=en')).records);
+    const r = ranks.map((x) => x.data).find((x) => level >= x.rankid_start && level <= x.rankid_end);
+    // NFKC mengubah angka romawi satu karakter jadi huruf biasa. Mythic ke atas tidak punya divisi.
+    const name = r ? [RANK_EN[r.bigrank_name] || r.bigrank_name, r.minrank_name?.normalize('NFKC')].filter(Boolean).join(' ') : `Rank level ${level}`;
+    // Mythic ke atas (level 136+): bintang dihitung terus. Di bawahnya: bintang dalam satu divisi.
+    const stars = level >= 136 ? level - 136 : r ? level - r.rankid_start : '';
+    const starsMax = level >= 136 ? [25, 50, 100].find((max) => stars < max) : r && r.rankid_end - r.rankid_start;
+    const icon = /^https:\/\/wsrv\.nl\//.test(r?.icon) ? r.icon.slice(0, 500) : '';
+    return { name, icon, stars, starsMax: starsMax ?? '' };
+  }
+
+  const ml = {
+    label: 'Mobile Legends',
+    credit: 'Data from Rone Arena API. Game data © Moonton.',
+    needsCode: true,
+    enabled: !mlOff,
+    fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server' }, { name: 'vc', label: 'Kode dari surat game' }],
+    sendCode: (input) => rone('/user/auth/send-vc', { body: account(input) }),
+    // Kode hanya diteruskan sekali; yang disimpan token hasilnya.
+    async connect(input) {
+      const vc = Number(input.vc);
+      if (!Number.isInteger(vc) || vc <= 0) throw fail(400, 'Kode harus angka.');
+      return { token: (await rone('/user/auth/login', { body: { ...account(input), vc } })).jwt };
+    },
+    async load({ token }) {
+      const p = await rone('/user/info', { token });
+      const now = await mlRank(p.rank_level);
+      let record = {};
+      try {
+        const s = await rone('/user/stats', { token });
+        if (s.tc >= s.wc) record = { wins: s.wc, losses: s.tc - s.wc };
+      } catch { /* menang/kalah opsional */ }
+      return {
+        name: p.name, rank: now.name, rankIcon: now.icon, stars: now.stars, starsMax: now.starsMax, ...record,
+        info: `Tertinggi: ${(await mlRank(p.history_rank_level)).name}`,
+      };
+    },
+  };
+
+  // ---------- PUBG (API resmi) ----------
+  const pubgGate = gate(6500); // bawaan 10 request per menit
+  const platforms = ['steam', 'kakao', 'psn', 'xbox', 'console'];
+  const regions = ['pc-sea', 'pc-as', 'pc-krjp', 'pc-jp', 'pc-oc', 'pc-eu', 'pc-ru', 'pc-na', 'pc-sa', 'psn-as', 'psn-eu', 'psn-na', 'psn-oc', 'xbox-as', 'xbox-eu', 'xbox-na', 'xbox-oc', 'xbox-sa'];
+  const modes = ['squad-fpp', 'squad', 'duo-fpp', 'duo', 'solo-fpp', 'solo'];
+  const pubgGet = (shard, route) => request(pubgGate, `https://api.pubg.com/shards/${shard}${route}`, bearer(keys.pubg, { Accept: 'application/vnd.api+json' }));
+  const pubg = {
+    label: 'PUBG (PC/Konsol)',
+    enabled: !!keys.pubg,
+    fields: [
+      { name: 'username', label: 'Username (huruf besar/kecil berpengaruh)' },
+      { name: 'platform', label: 'Platform', options: platforms },
+      { name: 'region', label: 'Wilayah leaderboard', options: regions },
+      { name: 'mode', label: 'Mode', options: modes },
+    ],
+    async connect(i) {
+      return {
+        username: need(i.username, 'Username'), platform: oneOf(i.platform, platforms, 'Platform'),
+        region: oneOf(i.region, regions, 'Wilayah'), mode: oneOf(i.mode, modes, 'Mode'),
+      };
+    },
+    async load({ username, platform, region, mode }) {
+      const player = await cached(`p:${platform}:${username}`, DAY, async () => {
+        const found = (await pubgGet(platform, `/players?filter[playerNames]=${encodeURIComponent(username)}`)).data?.[0];
+        if (!found) throw fail(404, 'Akun tidak ditemukan. Periksa ejaannya.');
+        return found;
+      });
+      const season = await cached(`s:${platform}`, DAY, async () =>
+        (await pubgGet(platform, '/seasons')).data.find((s) => s.attributes.isCurrentSeason).id);
+      const stats = await cached(`r:${player.id}:${mode}`, 4 * 60000, async () =>
+        (await pubgGet(platform, `/players/${player.id}/seasons/${season}/ranked`)).data.attributes.rankedGameModeStats[mode]);
+      let top;
+      try {
+        const board = await cached(`l:${region}:${mode}`, 2 * 3600000, async () =>
+          (await pubgGet(region, `/leaderboards/${season}/${mode}`)).included || []);
+        const me = board.find((x) => x.id === player.id);
+        top = me ? `#${me.attributes.rank} ${region}` : 'Di luar top 500';
+      } catch { top = ''; }
+      return {
+        name: player.attributes.name,
+        rank: stats ? `${stats.currentTier.tier} ${stats.currentTier.subTier} (${stats.currentRankPoint} RP)` : 'Belum ada rank',
+        ...(stats && { wins: stats.wins, losses: stats.roundsPlayed - stats.wins }),
+        topGlobal: top,
+        info: stats ? `${stats.roundsPlayed} match · KDA ${(+stats.kda).toFixed(2)}` : '',
+      };
+    },
+  };
+
+  // ---------- Dota 2 (OpenDota) ----------
+  const dotaGate = gate(1100); // 60 request per menit tanpa kunci
+  const dota = {
+    label: 'Dota 2',
+    credit: 'Data dari OpenDota',
+    enabled: true,
+    fields: [{ name: 'steam', label: 'Friend ID Dota atau link profil Steam /profiles/…' }],
+    async connect(i) {
+      const found = clean(i.steam).match(/^(?:.*\/(?:profiles|players)\/)?(\d{1,17})\/?$/);
+      if (!found) throw fail(400, 'Isi angka Friend ID, SteamID64, atau link /profiles/….');
+      const n = BigInt(found[1]);
+      return { id: String(n > 76561197960265728n ? n - 76561197960265728n : n) };
+    },
+    async load({ id }) {
+      const p = await cached(`d:${id}`, 4 * 60000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}`));
+      if (!p.profile) throw fail(404, 'Profil tidak terlihat. Nyalakan "Expose Public Match Data" di pengaturan Dota 2.');
+      const wl = await cached(`dw:${id}`, 4 * 60000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}/wl`));
+      const medal = DOTA_MEDAL[Math.floor(p.rank_tier / 10)];
+      const stars = p.rank_tier % 10;
+      return {
+        name: p.profile.personaname, rank: medal || 'Belum ada rank',
+        stars: medal && stars ? stars : '', starsMax: medal && stars ? 5 : '',
+        wins: wl.win, losses: wl.lose,
+        topGlobal: p.leaderboard_rank ? `#${p.leaderboard_rank}` : '',
+      };
+    },
+  };
+
+  // ---------- CS2 (FACEIT, API resmi) ----------
+  const faceitGate = gate(200);
+  const faceitGet = (route) => request(faceitGate, `https://open.faceit.com/data/v4${route}`, bearer(keys.faceit));
+  const faceit = {
+    label: 'CS2 (FACEIT)',
+    credit: 'Data dari FACEIT',
+    enabled: !!keys.faceit,
+    fields: [{ name: 'nickname', label: 'Nickname FACEIT' }],
+    async connect(i) { return { nickname: need(i.nickname, 'Nickname') }; },
+    async load({ nickname }) {
+      const p = await cached(`f:${nickname}`, 4 * 60000, () => faceitGet(`/players?nickname=${encodeURIComponent(nickname)}&game=cs2`));
+      const cs2 = p.games?.cs2;
+      if (!cs2) throw fail(404, 'Akun ini belum bermain CS2 di FACEIT.');
+      let life = {};
+      try { life = (await cached(`fs:${p.player_id}`, 4 * 60000, () => faceitGet(`/players/${encodeURIComponent(p.player_id)}/stats/cs2`))).lifetime || {}; }
+      catch { /* statistik opsional */ }
+      const matches = Number(life.Matches), wins = Number(life.Wins);
+      return {
+        name: p.nickname, rank: `Level ${cs2.skill_level}`,
+        ...(matches >= wins && { wins, losses: matches - wins }),
+        info: [`Elo ${cs2.faceit_elo}`, life['Average K/D Ratio'] && `K/D ${life['Average K/D Ratio']}`].filter(Boolean).join(' · '),
+      };
+    },
+  };
+
+  // ---------- Game Supercell (API resmi) ----------
+  const scGate = gate(200);
+  const supercell = (label, host, key, toCard) => ({
+    label,
+    credit: 'Tidak resmi dan tidak didukung Supercell',
+    enabled: !!key,
+    fields: [{ name: 'tag', label: 'Player tag (contoh #2PP0LQ)' }],
+    async connect(i) {
+      const tag = clean(i.tag).replace(/^#/, '').toUpperCase();
+      if (!/^[0289PYLQGRJCUV]{3,14}$/.test(tag)) throw fail(400, 'Player tag tidak valid. Salin dari profil di dalam game.');
+      return { tag };
+    },
+    async load({ tag }) {
+      const p = await cached(`${host}:${tag}`, 4 * 60000, () => request(scGate, `https://${host}/v1/players/%23${tag}`, bearer(key)));
+      return { name: p.name, ...toCard(p) };
+    },
+  });
+
+  return {
+    ml,
+    pubg,
+    dota,
+    faceit,
+    clashroyale: supercell('Clash Royale', 'api.clashroyale.com', keys.clashroyale, (p) => ({
+      rank: p.arena?.name || `${p.trophies} Piala`, wins: p.wins, losses: p.losses, info: `Piala ${p.trophies} · Terbaik ${p.bestTrophies}`,
+    })),
+    brawlstars: supercell('Brawl Stars', 'api.brawlstars.com', keys.brawlstars, (p) => ({
+      rank: `${p.trophies} Piala`, wins: p['3vs3Victories'], info: `Terbaik ${p.highestTrophies}`,
+    })),
+  };
+}
+
+module.exports = { createProviders };

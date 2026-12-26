@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Overlay</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/overlay.css">
+<div id="box" hidden>
+  <div id="card">
+    <div class="head"><span id="name"></span><span id="game"></span></div>
+    <div class="main">
+      <img id="icon" alt="" hidden>
+      <div class="body">
+        <div id="rank"></div>
+        <div id="starline"><b id="stars"></b> <span id="starsMax"></span></div>
+      </div>
+    </div>
+    <progress id="bar" max="1"></progress>
+    <div class="wl">
+      <div id="winbox"><b id="wins"></b> menang</div>
+      <div id="losebox"><b id="losses"></b> kalah</div>
+    </div>
+  </div>
+  <div class="chips"><div id="heroPower" data-label="Hero power "></div><div id="topGlobal" data-label="Global "></div><div id="info"></div></div>
+  <div id="counterTitle"></div>
+  <ul id="counters"></ul>
+  <div id="credit"></div>
+</div>
+<script src="/overlay.js"></script>

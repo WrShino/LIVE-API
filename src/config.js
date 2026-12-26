@@ -1,0 +1,38 @@
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+function loadConfig(env = process.env) {
+  const port = +env.PORT || 3000;
+  const baseUrl = (env.BASE_URL || `http://localhost:${port}`).replace(/\/+$/, '');
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl);
+  const dataDir = env.DATA_DIR || path.join(__dirname, '..', 'data');
+  let secret = env.APP_SECRET;
+  if (!local && (!secret || secret.length < 32 || !env.DATABASE_URL)) {
+    throw new Error('Server publik wajib mengisi APP_SECRET (minimal 32 karakter) dan DATABASE_URL.');
+  }
+  if (!secret) {
+    // Coba lokal: buat sekali lalu simpan, supaya alamat overlay tetap sama setelah restart.
+    const file = path.join(dataDir, 'secret');
+    fs.mkdirSync(dataDir, { recursive: true });
+    if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    secret = fs.readFileSync(file, 'utf8');
+  }
+  return {
+    port, baseUrl, secret, local,
+    host: env.HOST || (local ? '127.0.0.1' : '0.0.0.0'),
+    databaseUrl: env.DATABASE_URL,
+    dataDir: path.join(dataDir, 'db'),
+    trustProxy: env.TRUST_PROXY ? +env.TRUST_PROXY : false,
+    devLogin: local && env.DEV_LOGIN === '1',
+    contact: env.CONTACT,
+    mlOff: env.ML_OFF === '1',
+    keys: { pubg: env.PUBG_API_KEY, faceit: env.FACEIT_API_KEY, clashroyale: env.CLASHROYALE_API_KEY, brawlstars: env.BRAWLSTARS_API_KEY },
+    oauth: {
+      google: { id: env.GOOGLE_CLIENT_ID, secret: env.GOOGLE_CLIENT_SECRET },
+      discord: { id: env.DISCORD_CLIENT_ID, secret: env.DISCORD_CLIENT_SECRET },
+    },
+  };
+}
+
+module.exports = { loadConfig };

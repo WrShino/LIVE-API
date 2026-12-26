@@ -1,0 +1,49 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      BASE_URL: ${BASE_URL}
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: postgres://overlay:${POSTGRES_PASSWORD}@db:5432/overlay
+      TRUST_PROXY: "1"
+      CONTACT: ${CONTACT}
+      ML_OFF: ${ML_OFF}
+      PUBG_API_KEY: ${PUBG_API_KEY}
+      FACEIT_API_KEY: ${FACEIT_API_KEY}
+      CLASHROYALE_API_KEY: ${CLASHROYALE_API_KEY}
+      BRAWLSTARS_API_KEY: ${BRAWLSTARS_API_KEY}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: overlay
+      POSTGRES_DB: overlay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "overlay"]
+      interval: 5s
+      retries: 10
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to app:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy:/data
+    depends_on:
+      - app
+volumes:
+  pgdata:
+  caddy:
