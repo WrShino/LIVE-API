@@ -58,10 +58,46 @@ button:hover, .btn:hover { filter: brightness(1.1); }
 .steps { padding-left: 20px; margin: 0 0 22px; max-width: 56ch; }
 .steps li { margin-bottom: 6px; }
 
-#login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.intro { background: var(--sheet); border: 1px solid var(--line); border-top: 6px solid var(--studio); padding: 36px; max-width: 520px; }
-.intro h1 { font-size: 46px; margin: 24px 0 16px; }
-.intro ol { padding-left: 20px; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.homenav { position: sticky; top: 0; z-index: 2; background: var(--sheet); border-bottom: 1px solid var(--line); }
+.homenav .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 24px; padding-top: 14px; padding-bottom: 14px; }
+.homenav p { margin: 0; } .homenav nav { display: flex; flex-wrap: wrap; gap: 24px; }
+.homenav a { color: var(--muted); font-weight: 600; text-decoration: none; } .homenav a:hover { color: var(--ink); }
+.hero { background: var(--studio); color: #fff; padding: 72px 0 80px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 56px; align-items: center; }
+.hero h1 { font-size: clamp(42px, 6.5vw, 68px); margin-bottom: 20px; }
+.hero p { color: #c6cbd8; font-size: 18px; max-width: 48ch; }
+.hero .note { font-size: 14px; } .hero a:not(.btn) { color: #fff; }
+.hero .btn { padding: 13px 24px; } .hero .btn.quiet { background: transparent; color: #fff; }
+.hero figure { position: relative; margin: 0; padding: 32px; border: 1px solid #454c5e; background: #171a22; }
+.hero figure::before, .hero figure::after { content: ''; position: absolute; width: 24px; height: 24px; border: 2px solid #8b93a7; }
+.hero figure::before { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+.hero figure::after { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+.hero figcaption { margin-top: 16px; font-size: 14px; color: #c6cbd8; }
+.sample { font-weight: 600; border-left: 4px solid #c58cff; padding: 4px 18px; }
+.sample p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 8px 0; color: #fff; font-size: 16px; }
+.sample > b { font: 700 42px/1.1 'Barlow Condensed', sans-serif; color: #c58cff; }
+.sample progress { width: 100%; accent-color: #c58cff; }
+.band { padding: 64px 0; background: var(--sheet); scroll-margin-top: 64px; } .band.alt { background: var(--floor); }
+.band h2 { font-size: 36px; margin-bottom: 28px; } .band h3 { font-size: 18px; margin: 0 0 8px; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 32px; }
+.cols > div { border-top: 3px solid var(--studio); padding-top: 16px; }
+.cols p { margin: 0; color: var(--muted); } .cols ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+.games { margin: 32px 0 0; padding: 16px 20px; border: 1px solid var(--line); }
+.band ol { list-style: none; margin: 0; padding: 0; max-width: 760px; counter-reset: s; }
+.band ol li { counter-increment: s; position: relative; padding: 0 0 28px 60px; }
+.band ol li::before { content: counter(s); position: absolute; left: 0; top: -4px; width: 36px; height: 36px; display: grid; place-content: center; background: var(--studio); color: #fff; font-weight: 600; }
+.band ol li:not(:last-child)::after { content: ''; position: absolute; left: 17px; top: 36px; bottom: 4px; width: 2px; background: var(--line); }
+.band ol b { display: block; }
+.band li { margin-bottom: 8px; } .band ol li { margin: 0; }
+footer { background: var(--studio); color: #c6cbd8; padding: 28px 0; font-size: 14px; }
+footer .brand { color: #fff; } footer p { margin: 4px 0; }
+@media (max-width: 800px) {
+  .hero { padding: 40px 0 48px; } .band { padding: 44px 0; }
+  .hero .wrap, .cols { grid-template-columns: minmax(0,1fr); gap: 32px; }
+}
 
 #msg { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(92%, 520px); padding: 12px 16px; border-radius: 3px; background: var(--ink); color: #fff; font-weight: 600; }
 #msg:empty { display: none; }

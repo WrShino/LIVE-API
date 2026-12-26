@@ -42,6 +42,7 @@ function showEmpty() {
 
 // Tiap tab punya alamat sendiri, jadi tombol kembali dan penanda halaman bekerja.
 function route() {
+  if ($('app').hidden) return; // di beranda, tautan #bagian dibiarkan apa adanya
   const pages = [...document.querySelectorAll('[data-page]')];
   const path = pages.some((p) => p.dataset.page === location.pathname) ? location.pathname : '/otomatis';
   if (path !== location.pathname) history.replaceState(null, '', path);
@@ -60,10 +61,23 @@ function showSource() {
   $('tally').textContent = '';
   if (!source) return;
   const label = providers.find((p) => p.id === source.type)?.label || source.type;
-  const at = new Date(source.checkedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const at = new Date(source.checkedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   $('tally').textContent = `${label} terhubung`;
   $('status').textContent = `Terhubung: ${label}. Dicek ${at}.${source.error ? ' Gagal: ' + source.error : ''}`;
 }
+
+// Status sambungan di dasbor ikut diperbarui. Isian form sengaja tidak disentuh supaya ketikan tidak hilang.
+setInterval(async () => {
+  if (document.hidden || !current?.source) return;
+  try {
+    const next = (await api('/api/v1/overlays')).find((o) => o.id === current.id);
+    if (!next || next.id !== current.id) return;
+    current.data = next.data;
+    current.source = next.source;
+    showSource();
+    showEmpty();
+  } catch { /* dicoba lagi pada putaran berikutnya */ }
+}, 5000);
 
 function replace(next) {
   overlays = overlays.map((o) => (o.id === next.id ? next : o));
@@ -101,6 +115,7 @@ async function save(patch, done) {
 async function showLogin() {
   $('app').hidden = true;
   $('login').hidden = false;
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   const { providers, dev } = await api('/api/v1/login-options');
   for (const p of providers) $(p).hidden = false;
   $('dev').hidden = !dev;

@@ -8,21 +8,86 @@
 <link rel="icon" href="data:,">
 
 <section id="login" hidden>
-  <div class="intro">
+  <header class="homenav"><div class="wrap">
     <p class="brand">Overlay Game</p>
-    <h1>Rank Anda, tampil di layar live.</h1>
-    <ol>
-      <li>Masuk dengan akun Google atau Discord.</li>
-      <li>Hubungkan game, atau ketik sendiri datanya.</li>
-      <li>Tempel satu alamat ke OBS.</li>
-    </ol>
-    <div class="actions">
-      <a class="btn" id="google" href="/auth/google" hidden>Masuk dengan Google</a>
-      <a class="btn" id="discord" href="/auth/discord" hidden>Masuk dengan Discord</a>
-      <a class="btn quiet" id="dev" href="/auth-dev" hidden>Masuk mode coba</a>
+    <nav aria-label="Beranda"><a href="#cara-kerja">Cara kerja</a><a href="#ketentuan">Ketentuan pemakaian</a></nav>
+  </div></header>
+
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>Rank Anda, tampil di layar live.</h1>
+      <p>Overlay Game menampilkan kartu rank di OBS. Hubungkan akun game atau isi sendiri, lalu penonton melihatnya di siaran Anda.</p>
+      <div class="actions">
+        <a class="btn" id="google" href="/auth/google" hidden>Masuk dengan Google</a>
+        <a class="btn" id="discord" href="/auth/discord" hidden>Masuk dengan Discord</a>
+        <a class="btn quiet" id="dev" href="/auth-dev" hidden>Masuk mode coba</a>
+      </div>
+      <p id="nologin" class="note" hidden>Cara masuk belum diatur oleh pengelola.</p>
+      <p class="note">Dengan masuk, Anda menyetujui <a href="#ketentuan">ketentuan pemakaian</a>.</p>
     </div>
-    <p id="nologin" class="note" hidden>Cara masuk belum diatur oleh pengelola.</p>
-  </div>
+    <figure>
+      <div class="sample">
+        <p><span>NamaAnda</span><span>Mobile Legends</span></p>
+        <b>Mythical Honor</b>
+        <p class="star">★ 34 / 50</p>
+        <progress value="34" max="50">34 dari 50 bintang</progress>
+        <p><span>188 menang</span><span>91 kalah</span></p>
+      </div>
+      <figcaption>Contoh kartu di layar penonton.</figcaption>
+    </figure>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Yang bisa ditampilkan</h2>
+    <div class="cols">
+      <div><h3>Data rank</h3><p>Rank, bintang, menang dan kalah, serta peringkat global, sesuai yang disediakan tiap game.</p></div>
+      <div><h3>Saran lawan</h3><p>Daftar pendek berisi hero atau item penangkal di bawah kartu rank.</p></div>
+      <div><h3>Tiga gaya kartu</h3><p>Gelap, terang, atau polos. Pergantian gaya langsung terlihat di OBS.</p></div>
+    </div>
+    <p class="games"><b>Otomatis:</b> Mobile Legends, Dota 2, PUBG (PC/Konsol), CS2 (FACEIT), Clash Royale, dan Brawl Stars, tergantung pengaturan server. Game lain bisa diisi manual.</p>
+  </div></div>
+
+  <div class="band alt" id="cara-kerja"><div class="wrap">
+    <h2>Cara kerja</h2>
+    <ol>
+      <li><b>Masuk</b> dengan akun Google atau Discord.</li>
+      <li><b>Hubungkan game</b> di menu Rank otomatis, atau ketik datanya di menu Isi manual.</li>
+      <li><b>Salin alamat overlay</b> dari menu Pasang di OBS.</li>
+      <li><b>Tambahkan sumber Browser</b> di OBS, tempel alamatnya, lalu atur ukuran 450 × 500.</li>
+      <li><b>Mulai live.</b> Perubahan muncul sendiri. Selama overlay terbuka, data otomatis diperbarui berkala, kira-kira tiap 10 sampai 60 detik.</li>
+    </ol>
+  </div></div>
+
+  <div class="band" id="ketentuan"><div class="wrap">
+    <h2>Ketentuan pemakaian</h2>
+    <div class="cols">
+    <div><h3>Akun dan pemakaian</h3>
+    <ul>
+      <li>Hubungkan hanya akun game milik Anda sendiri.</li>
+      <li>Rahasiakan alamat overlay. Kalau terlanjur terlihat, ganti di menu Pasang di OBS.</li>
+      <li>Jangan menampilkan isian yang menghina, menipu, atau melanggar hukum.</li>
+      <li>Jangan membanjiri server atau mencoba mengakses data pengguna lain.</li>
+      <li>Satu pengguna maksimal 5 overlay, dan tiap overlay bisa dibuka di 5 tempat sekaligus.</li>
+    </ul>
+    </div>
+    <div><h3>Data Anda</h3>
+    <ul>
+      <li>Kami menyimpan nama dan ID akun Google atau Discord, isi overlay, serta data sambungan game dalam bentuk terenkripsi.</li>
+      <li>Kode dari surat game tidak disimpan. Login Mobile Legends tidak resmi dari Moonton dan bisa lewat pihak ketiga.</li>
+      <li>Cookie dipakai untuk menjaga Anda tetap masuk, paling lama 30 hari.</li>
+      <li>Tombol Putuskan menghapus sambungan game. Menghapus akun menghapus akun beserta semua overlay.</li>
+    </ul>
+    </div>
+    <div><h3>Batasan layanan</h3>
+    <ul>
+      <li>Layanan disediakan apa adanya. Data bisa terlambat, keliru, atau tidak tersedia, dan akun game bisa terdampak aturan penerbitnya.</li>
+      <li>Overlay Game tidak berafiliasi dengan atau didukung oleh penerbit game mana pun. Nama game adalah milik pemiliknya.</li>
+      <li>Akun yang melanggar ketentuan bisa dibatasi atau dihapus. Ketentuan bisa berubah, dan versi terbaru ada di halaman ini.</li>
+    </ul></div>
+    </div>
+  </div></div>
+
+  <footer><div class="wrap"><p class="brand">Overlay Game</p><p>Tidak berafiliasi dengan penerbit game mana pun.</p></div></footer>
 </section>
 
 <div id="app" hidden>
@@ -49,7 +114,7 @@
     <main>
       <section data-page="/otomatis">
         <h1>Rank otomatis</h1>
-        <p class="lead">Hubungkan akun game sekali. Selama overlay terbuka, datanya disegarkan tiap 5 menit.</p>
+        <p class="lead">Hubungkan akun game sekali. Selama overlay terbuka, datanya disegarkan otomatis (Mobile Legends tiap 10 detik, game lain 15–60 detik).</p>
         <div id="linked" class="connected" hidden>
           <p id="status"></p>
           <button id="refresh">Segarkan sekarang</button>
@@ -59,7 +124,7 @@
         <form id="auto">
           <fieldset><legend>Game</legend><div id="ptype" class="choices"></div></fieldset>
           <div id="pfields" class="fields"></div>
-          <p class="note" id="pnote" hidden>Kode dikirim ke kotak surat di dalam game. Kami tidak menyimpan kodenya, hanya token terenkripsi untuk membaca data akun Anda. Ini tidak resmi dari Moonton. Tergantung pengaturan server, data diambil langsung dari Moonton atau lewat Rone Arena (pihak ketiga).</p>
+          <p class="note" id="pnote" hidden>Login tidak resmi dari Moonton dan bisa lewat pihak ketiga.</p>
           <div class="actions">
             <button type="button" class="quiet" id="sendcode" hidden>Kirim kode</button>
             <button>Hubungkan</button>

@@ -6,8 +6,6 @@ const { randomToken, sha256, sealer } = require('./security');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
 const { createProviders } = require('./providers');
 
-const REFRESH_MS = 5 * 60000;
-
 const MAX_OVERLAYS = 5;
 const MAX_VIEWERS = 5; // koneksi serentak per overlay
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -134,24 +132,37 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     }
   }
   // Hanya overlay yang sedang dibuka yang disegarkan, supaya jatah request tidak terbuang.
-  // shortcut: satu per satu dalam satu proses; pindah ke worker + antrean kalau penyegaran mulai tertinggal.
-  let busy = false;
+  // Satu antrean per sumber: sumber yang lambat tidak menahan sumber lain.
+  // shortcut: dalam satu proses; pindah ke worker + antrean kalau penyegaran mulai tertinggal.
+  const busy = new Set();
   async function refreshDue(now = Date.now()) {
-    if (busy) return;
-    busy = true;
     try {
+      const due = new Map();
       for (const id of [...listeners.keys()]) {
         const [row] = await db.query('SELECT * FROM overlays WHERE id = ? AND source IS NOT NULL', [id]);
-        if (row && now - row.source.checkedAt >= REFRESH_MS) await refresh(row);
+        if (!row) continue;
+        const { type, checkedAt, error } = row.source;
+        const every = providers[type]?.every;
+        // Setelah gagal, tunggu minimal 1 menit supaya sumber data tidak dibanjiri.
+        if (!every || now - checkedAt < (error ? Math.max(every, 60000) : every)) continue;
+        due.set(type, [...(due.get(type) || []), row]);
       }
+      await Promise.all([...due].map(async ([type, rows]) => {
+        if (busy.has(type)) return;
+        busy.add(type);
+        try {
+          // Yang paling lama belum dicek didahulukan.
+          for (const row of rows.sort((x, y) => x.source.checkedAt - y.source.checkedAt)) await refresh(row);
+        } finally {
+          busy.delete(type);
+        }
+      }));
     } catch (e) {
       app.log.error(e);
-    } finally {
-      busy = false;
     }
   }
   app.decorate('refreshDue', refreshDue);
-  const timer = setInterval(refreshDue, 30000);
+  const timer = setInterval(refreshDue, 2000);
   timer.unref();
   app.addHook('onClose', async () => clearInterval(timer));
 
@@ -208,7 +219,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   app.post('/api/v1/overlays/:id/refresh', strict, async (req) => {
     const row = await ownOverlay(req);
     if (!row.source) throw fail(400, 'Belum ada akun game yang dihubungkan.');
-    if (Date.now() - row.source.checkedAt < 60000) throw fail(429, 'Baru saja disegarkan. Tunggu 1 menit.');
+    if (Date.now() - row.source.checkedAt < 10000) throw fail(429, 'Baru saja disegarkan. Tunggu 10 detik.');
     return view(await refresh(row));
   });
 

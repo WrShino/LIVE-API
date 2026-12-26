@@ -118,6 +118,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
 
   const ml = {
     label: 'Mobile Legends',
+    every: 10000,
     // Tabel tingkat berasal dari Rone, jadi kreditnya tetap ditulis di mode langsung.
     credit: direct ? 'Rank table from Rone Arena. Game data © Moonton.' : 'Data from Rone Arena API. Game data © Moonton.',
     needsCode: true,
@@ -155,6 +156,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const pubgGet = (shard, route) => request(pubgGate, `https://api.pubg.com/shards/${shard}${route}`, bearer(keys.pubg, { Accept: 'application/vnd.api+json' }));
   const pubg = {
     label: 'PUBG (PC/Konsol)',
+    every: 60000,
     enabled: !!keys.pubg,
     fields: [
       { name: 'username', label: 'Username (huruf besar/kecil berpengaruh)' },
@@ -176,7 +178,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       });
       const season = await cached(`s:${platform}`, DAY, async () =>
         (await pubgGet(platform, '/seasons')).data.find((s) => s.attributes.isCurrentSeason).id);
-      const stats = await cached(`r:${player.id}:${mode}`, 4 * 60000, async () =>
+      const stats = await cached(`r:${player.id}:${mode}`, 55000, async () =>
         (await pubgGet(platform, `/players/${player.id}/seasons/${season}/ranked`)).data.attributes.rankedGameModeStats[mode]);
       let top;
       try {
@@ -199,6 +201,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const dotaGate = gate(1100); // 60 request per menit tanpa kunci
   const dota = {
     label: 'Dota 2',
+    every: 60000,
     credit: 'Data dari OpenDota',
     enabled: true,
     fields: [{ name: 'steam', label: 'Friend ID Dota atau link profil Steam /profiles/…' }],
@@ -209,9 +212,9 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { id: String(n > 76561197960265728n ? n - 76561197960265728n : n) };
     },
     async load({ id }) {
-      const p = await cached(`d:${id}`, 4 * 60000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}`));
+      const p = await cached(`d:${id}`, 55000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}`));
       if (!p.profile) throw fail(404, 'Profil tidak terlihat. Nyalakan "Expose Public Match Data" di pengaturan Dota 2.');
-      const wl = await cached(`dw:${id}`, 4 * 60000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}/wl`));
+      const wl = await cached(`dw:${id}`, 55000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}/wl`));
       const medal = DOTA_MEDAL[Math.floor(p.rank_tier / 10)];
       const stars = p.rank_tier % 10;
       return {
@@ -228,16 +231,17 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const faceitGet = (route) => request(faceitGate, `https://open.faceit.com/data/v4${route}`, bearer(keys.faceit));
   const faceit = {
     label: 'CS2 (FACEIT)',
+    every: 15000,
     credit: 'Data dari FACEIT',
     enabled: !!keys.faceit,
     fields: [{ name: 'nickname', label: 'Nickname FACEIT' }],
     async connect(i) { return { nickname: need(i.nickname, 'Nickname') }; },
     async load({ nickname }) {
-      const p = await cached(`f:${nickname}`, 4 * 60000, () => faceitGet(`/players?nickname=${encodeURIComponent(nickname)}&game=cs2`));
+      const p = await cached(`f:${nickname}`, 14000, () => faceitGet(`/players?nickname=${encodeURIComponent(nickname)}&game=cs2`));
       const cs2 = p.games?.cs2;
       if (!cs2) throw fail(404, 'Akun ini belum bermain CS2 di FACEIT.');
       let life = {};
-      try { life = (await cached(`fs:${p.player_id}`, 4 * 60000, () => faceitGet(`/players/${encodeURIComponent(p.player_id)}/stats/cs2`))).lifetime || {}; }
+      try { life = (await cached(`fs:${p.player_id}`, 14000, () => faceitGet(`/players/${encodeURIComponent(p.player_id)}/stats/cs2`))).lifetime || {}; }
       catch { /* statistik opsional */ }
       const matches = Number(life.Matches), wins = Number(life.Wins);
       return {
@@ -252,6 +256,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const scGate = gate(200);
   const supercell = (label, host, key, toCard) => ({
     label,
+    every: 15000,
     credit: 'Tidak resmi dan tidak didukung Supercell',
     enabled: !!key,
     fields: [{ name: 'tag', label: 'Player tag (contoh #2PP0LQ)' }],
@@ -261,7 +266,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { tag };
     },
     async load({ tag }) {
-      const p = await cached(`${host}:${tag}`, 4 * 60000, () => request(scGate, `https://${host}/v1/players/%23${tag}`, bearer(key)));
+      const p = await cached(`${host}:${tag}`, 14000, () => request(scGate, `https://${host}/v1/players/%23${tag}`, bearer(key)));
       return { name: p.name, ...toCard(p) };
     },
   });
