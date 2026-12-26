@@ -120,7 +120,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     label: 'Mobile Legends',
     every: 10000,
     // Tabel tingkat berasal dari Rone, jadi kreditnya tetap ditulis di mode langsung.
-    credit: direct ? 'live.mangadx.biz.id. Game data © Moonton.' : 'Data from Rone Arena API. Game data © Moonton.',
+    credit: direct ? 'live.mangadx.biz.id. Game data © Moonton.' : 'live.mangadx.biz.id. © Moonton.',
     needsCode: true,
     enabled: !mlOff,
     fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server' }, { name: 'vc', label: 'Kode dari surat game' }],
