@@ -36,6 +36,7 @@ function loadConfig(env = process.env) {
     mlDirect: {
       sendVc: httpsOnly(env, 'ML_SENDVC_URL'), login: httpsOnly(env, 'ML_LOGIN_URL'),
       info: httpsOnly(env, 'ML_INFO_URL'), stats: httpsOnly(env, 'ML_STATS_URL'), matches: httpsOnly(env, 'ML_MATCHES_URL'),
+      heroes: httpsOnly(env, 'ML_HEROES_URL'),
       actId: env.ML_ACTID, appId: env.ML_APPID,
     },
     keys: { pubg: env.PUBG_API_KEY, faceit: env.FACEIT_API_KEY, clashroyale: env.CLASHROYALE_API_KEY, brawlstars: env.BRAWLSTARS_API_KEY },

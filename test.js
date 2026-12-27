@@ -32,7 +32,28 @@ async function testDirect() {
   const season = await withMatches.load({ token: 't' });
   assert.deepStrictEqual([season.wins, season.losses], [2, 1]);
   assert.deepStrictEqual([calls[1].headers.authorization, calls[1].headers['x-token'], calls[1].headers['x-actid']], ['t', 't', '7']);
+
+  // Hero power: diambil dari hero dengan power tertinggi; kalau gagal, isian lama tidak disentuh.
+  let heroDown = false;
+  const withHeroes = () => createProviders({
+    fetch: async (url) => {
+      if (url.includes('/heroes')) {
+        if (heroDown) return new Response('', { status: 500 });
+        assert(url.endsWith('?sid=4&limit=50'), url);
+        return Response.json({ code: 0, data: { result: [{ p: 900, hid_e: { n: 'Layla' } }, { p: 1460, hid_e: { n: 'Fanny' } }] } });
+      }
+      return Response.json({ code: 0, data: url.includes('/info') ? { name: 'A', rank_level: 1, history_rank_level: 1 } : { sids: [3, 4] } });
+    },
+    mlDirect: { login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats', heroes: 'https://m.test/heroes' },
+  }).ml;
+  assert.strictEqual((await withHeroes().load({ token: 't' })).heroPower, '1460 (Fanny)');
+  heroDown = true;
+  assert(!('heroPower' in await withHeroes().load({ token: 't' })));
+  assert.strictEqual(fromHarUrl('https://m.test/heroes/frequent?sid=4'), 'https://m.test/heroes/frequent');
 }
+
+const fromHarUrl = (url) => require('./scripts/ml-har').fromHar({ log: { entries: [
+  { request: { url, method: 'GET', headers: [{ name: 'x-token', value: 't' }] } }] } }).ML_HEROES_URL;
 
 const base = 'http://app.test';
 const config = {

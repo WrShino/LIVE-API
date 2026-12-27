@@ -87,6 +87,12 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       form: {},
       headers: { ...auth(token), ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
     }),
+    // shortcut: parameter belum dicocokkan dengan request asli; sesuaikan kalau Moonton menolak.
+    heroes: mlDirect.heroes && ((token, sid) => {
+      const url = new URL(mlDirect.heroes);
+      url.search = new URLSearchParams({ sid, limit: 50 });
+      return moonton(url.href, { headers: auth(token) });
+    }),
     stats: mlDirect.stats && ((token) => moonton(mlDirect.stats, { headers: auth(token) })),
     // shortcut: parameter halaman belum dicocokkan dengan request asli; sesuaikan kalau Moonton menolak.
     matches: mlDirect.matches && ((token, sid, cursor) => {
@@ -184,8 +190,15 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
           today: day.length ? `Hari ini: ${win} menang · ${day.length - win} kalah` : '',
         };
       } catch { /* riwayat match opsional */ }
+      let hero = {};
+      if (api.heroes && sid) try {
+        const { result = [] } = await cached(`mh:${token}`, 60000, () => api.heroes(token, sid));
+        const best = result.filter((h) => h.p > 0).sort((a, b) => b.p - a.p)[0];
+        if (best) hero = { heroPower: `${best.p} (${best.hid_e?.n || 'Hero'})` };
+      } catch { /* hero power opsional: isian lama dibiarkan */ }
       return {
         ...recent,
+        ...hero,
         name: p.name, rank: now.name, rankIcon: now.icon, stars: now.stars, starsMax: now.starsMax, ...record,
         info: `${recent.lastAt !== undefined && record.wins !== '' ? `Season ${sid} · ` : ''}Tertinggi: ${mlRank(p.history_rank_level).name}`,
       };
