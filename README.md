@@ -36,7 +36,7 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 
 | Game | Sumber | Perlu |
 | --- | --- | --- |
-| Mobile Legends | Rone Arena (tidak resmi) | `CONTACT` |
+| Mobile Legends | Moonton langsung (tidak didokumentasikan) | `ML_LOGIN_URL`, `ML_INFO_URL` |
 | Dota 2 | OpenDota | tidak perlu kunci; data match publik harus dinyalakan di game |
 | PUBG PC/Konsol | resmi | `PUBG_API_KEY` |
 | CS2 | FACEIT resmi | `FACEIT_API_KEY` |
@@ -45,21 +45,18 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 Coba di komputer sendiri: salin `.env.example` jadi `.env`, hapus baris `BASE_URL`, `DOMAIN`, `APP_SECRET`,
 isi kunci yang dimiliki, lalu jalankan `MULAI.bat`.
 
-### Mobile Legends tanpa Rone
+### Mobile Legends
 
 Alamat endpoint Moonton tidak disertakan. Ambil dari akun sendiri:
 
 1. Buka halaman resmi mobilelegends.com yang meminta login dengan ID, Server, dan kode surat game.
 2. Tekan F12 > Network, centang Preserve log, lalu login dan buka profil Anda.
 3. Klik kanan daftar request > Save all as HAR (pilih yang menyertakan data sensitif kalau ditanya).
-Di mode langsung, tombol Kirim kode memanggil `ML_SENDVC_URL` (maksimal 3 kali per jam per pengguna dan per akun). Kalau kosong, pemain meminta kode di situs resmi, lalu memasukkannya di sini.
+Tombol Kirim kode memanggil `ML_SENDVC_URL` (maksimal 3 kali per jam per pengguna dan per akun). Kalau kosong, pemain meminta kode di situs resmi, lalu memasukkannya di sini.
 
 4. `node scripts/ml-har.js rekaman.har`, salin hasilnya ke `.env`, lalu **hapus file HAR** (isinya token Anda).
 
 Endpoint ini tidak didokumentasikan: bisa berubah kapan saja, dan memakainya dari server bisa melanggar syarat Moonton.
-
-Aturan Rone: layanan harus gratis tanpa iklan dan sponsor (selain itu perlu izin tertulis), kredit harus
-tampil (sudah otomatis di kartu), dan ada aturan baru mulai 1 Februari 2027. Baca HOSTED_API_TERMS.md mereka.
 
 Honor of Kings, Free Fire, PUBG Mobile, Roblox: tidak ada sumber resmi untuk rank, pakai isian manual.
 Valorant dan League of Legends: Riot mewajibkan production key yang harus diajukan dulu.
