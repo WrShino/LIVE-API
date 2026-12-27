@@ -23,7 +23,7 @@ async function testDirect() {
   assert.deepStrictEqual([card.rank, card.stars, card.info, card.wins], ['Mythic', 0, 'Tertinggi: Warrior III', undefined]);
   assert.deepStrictEqual(calls.map((c) => c.url), ['https://m.test/login', 'https://m.test/info']);
   assert.strictEqual(calls[0].body, 'roleId=1&zoneId=2&vc=9&referer=academy&type=web');
-  assert.deepStrictEqual([calls[1].headers['x-token'], calls[1].headers['x-actid']], ['t', '7']);
+  assert.deepStrictEqual([calls[1].headers.authorization, calls[1].headers['x-token'], calls[1].headers['x-actid']], ['t', 't', '7']);
 }
 
 const base = 'http://app.test';

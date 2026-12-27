@@ -90,6 +90,8 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     return json.data;
   }
   const referer = mlDirect.appId && mlDirect.actId ? `${mlDirect.appId}_${mlDirect.actId}` : 'academy';
+  // Situs resmi mengirim token yang sama di dua header.
+  const auth = (token) => ({ authorization: token, 'x-token': token, 'x-lang': 'en' });
   const api = direct ? {
     // Tanpa ML_SENDVC_URL pemain meminta kodenya sendiri di situs resmi.
     sendCode: mlDirect.sendVc
@@ -98,9 +100,9 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     login: (a, vc) => moonton(mlDirect.login, { form: { roleId: a.role_id, zoneId: a.zone_id, vc, referer, type: 'web' } }),
     info: (token) => moonton(mlDirect.info, {
       form: {},
-      headers: { 'x-token': token, 'x-lang': 'en', ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
+      headers: { ...auth(token), ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
     }),
-    stats: mlDirect.stats && ((token) => moonton(mlDirect.stats, { headers: { 'x-token': token, 'x-lang': 'en' } })),
+    stats: mlDirect.stats && ((token) => moonton(mlDirect.stats, { headers: auth(token) })),
   } : {
     sendCode: (a) => rone('/user/auth/send-vc', { body: a }),
     login: (a, vc) => rone('/user/auth/login', { body: { ...a, vc } }),
