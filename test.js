@@ -13,8 +13,12 @@ async function testDirect() {
     const data = url.endsWith('/login') ? { jwt: 't' } : url.endsWith('/info') ? { name: 'A', rank_level: 136, history_rank_level: 1 } : {};
     return Response.json({ code: 0, data });
   };
-  const { ml } = createProviders({ fetch, mlDirect: { login: 'https://m.test/login', info: 'https://m.test/info', actId: '7' } });
-  await assert.rejects(ml.sendCode({ roleId: '1', zoneId: '2' }), /mobilelegends/);
+  const { ml } = createProviders({ fetch, mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', actId: '7' } });
+  const manual = createProviders({ fetch, mlDirect: { login: 'https://m.test/login', info: 'https://m.test/info' } }).ml;
+  await assert.rejects(manual.sendCode({ roleId: '1', zoneId: '2' }), /mobilelegends/);
+  await ml.sendCode({ roleId: '1', zoneId: '2' });
+  const sent = calls.pop();
+  assert.deepStrictEqual([sent.url, sent.method, sent.body], ['https://m.test/sendVc', 'POST', 'roleId=1&zoneId=2&referer=academy&type=web']);
   const card = await ml.load(await ml.connect({ roleId: '1', zoneId: '2', vc: '9' }));
   assert.deepStrictEqual([card.rank, card.stars, card.info, card.wins], ['Mythic', 0, 'Tertinggi: Warrior III', undefined]);
   assert.deepStrictEqual(calls.map((c) => c.url), ['https://m.test/login', 'https://m.test/info']);
@@ -68,9 +72,9 @@ async function login(app, id) {
   const { fromHar } = require('./scripts/ml-har');
   const entry = (url, text, headers = {}, method = 'POST') => ({ request: { url, method, postData: { text }, headers: Object.entries(headers).map(([name, value]) => ({ name, value })) } });
   assert.deepStrictEqual(fromHar({ log: { entries: [
-    entry('https://m.test/a', 'roleId=1&zoneId=2'), entry('https://m.test/b', 'roleId=1&zoneId=2&vc=3'),
+    entry('https://m.test/base/sendVc', 'roleId=1&zoneId=2'), entry('https://m.test/b', 'roleId=1&zoneId=2&vc=3'),
     entry('https://m.test/c?x=1', '', { 'x-token': 'rahasia', 'x-actid': '7' }),
-  ] } }), { ML_LOGIN_URL: 'https://m.test/b', ML_INFO_URL: 'https://m.test/c', ML_ACTID: '7', ML_APPID: '' });
+  ] } }), { ML_SENDVC_URL: 'https://m.test/base/sendVc', ML_LOGIN_URL: 'https://m.test/b', ML_INFO_URL: 'https://m.test/c', ML_ACTID: '7', ML_APPID: '' });
   assert.throws(() => loadConfig({ BASE_URL: 'https://contoh.id', DATABASE_URL: 'mysql://x' }), /APP_SECRET/);
   assert.strictEqual(loadConfig({ BASE_URL: 'https://contoh.id', APP_SECRET: 'y'.repeat(32), DATABASE_URL: 'mysql://x', DEV_LOGIN: '1' }).devLogin, false);
 

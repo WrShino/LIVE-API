@@ -85,10 +85,13 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     if (json.code !== 0) throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
     return json.data;
   }
+  const referer = mlDirect.appId && mlDirect.actId ? `${mlDirect.appId}_${mlDirect.actId}` : 'academy';
   const api = direct ? {
-    // Situs resmi meminta CAPTCHA sebelum mengirim kode, jadi pemain memintanya sendiri di sana.
-    sendCode: async () => { throw fail(400, 'Minta kode di www.mobilelegends.com (login dengan ID dan Server), lalu masukkan kodenya di sini tanpa login di sana.'); },
-    login: (a, vc) => moonton(mlDirect.login, { form: { roleId: a.role_id, zoneId: a.zone_id, vc, referer: mlDirect.appId && mlDirect.actId ? `${mlDirect.appId}_${mlDirect.actId}` : 'academy', type: 'web' } }),
+    // Tanpa ML_SENDVC_URL pemain meminta kodenya sendiri di situs resmi.
+    sendCode: mlDirect.sendVc
+      ? (a) => moonton(mlDirect.sendVc, { form: { roleId: a.role_id, zoneId: a.zone_id, referer, type: 'web' } })
+      : async () => { throw fail(400, 'Minta kode di www.mobilelegends.com (login dengan ID dan Server), lalu masukkan kodenya di sini tanpa login di sana.'); },
+    login: (a, vc) => moonton(mlDirect.login, { form: { roleId: a.role_id, zoneId: a.zone_id, vc, referer, type: 'web' } }),
     info: (token) => moonton(mlDirect.info, {
       form: {},
       headers: { 'x-token': token, 'x-lang': 'en', ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
