@@ -34,7 +34,7 @@ function loadConfig(env = process.env) {
     contact: env.CONTACT,
     mlOff: env.ML_OFF === '1',
     mlDirect: {
-      login: httpsOnly(env, 'ML_LOGIN_URL'),
+      sendVc: httpsOnly(env, 'ML_SENDVC_URL'), login: httpsOnly(env, 'ML_LOGIN_URL'),
       info: httpsOnly(env, 'ML_INFO_URL'), stats: httpsOnly(env, 'ML_STATS_URL'),
       actId: env.ML_ACTID, appId: env.ML_APPID,
     },
