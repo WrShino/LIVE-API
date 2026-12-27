@@ -13,6 +13,7 @@ services:
       ML_LOGIN_URL: ${ML_LOGIN_URL}
       ML_INFO_URL: ${ML_INFO_URL}
       ML_STATS_URL: ${ML_STATS_URL}
+      ML_MATCHES_URL: ${ML_MATCHES_URL}
       ML_ACTID: ${ML_ACTID}
       ML_APPID: ${ML_APPID}
       PUBG_API_KEY: ${PUBG_API_KEY}

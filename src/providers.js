@@ -53,25 +53,10 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const bearer = (key, extra) => ({ headers: { Authorization: `Bearer ${key}`, ...extra } });
 
   // ---------- Mobile Legends ----------
-  // Langsung ke Moonton kalau alamat login dan profil diisi; kalau tidak, lewat Rone Arena.
-  const direct = !!(mlDirect.login && mlDirect.info);
-  const roneGate = gate(250); // batas Rone 50 request / 10 detik per IP
-  async function rone(route, { body, token } = {}) {
-    const json = await request(roneGate, `https://arena.rone.dev/api${route}`, {
-      method: body ? 'POST' : 'GET',
-      headers: {
-        'User-Agent': userAgent,
-        ...(body && { 'Content-Type': 'application/json' }),
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-      body: body && JSON.stringify(body),
-    });
-    if (json.code !== 0) throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
-    return json.data;
-  }
+  const mlGate = gate(250);
   // Endpoint Moonton dipanggil seperti halaman web resminya: form, dengan token di header.
   async function moonton(url, { form, headers } = {}) {
-    const json = await request(roneGate, url, {
+    const json = await request(mlGate, url, {
       method: form ? 'POST' : 'GET',
       headers: {
         'User-Agent': userAgent,
@@ -92,7 +77,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const referer = mlDirect.appId && mlDirect.actId ? `${mlDirect.appId}_${mlDirect.actId}` : 'academy';
   // Situs resmi mengirim token yang sama di dua header.
   const auth = (token) => ({ authorization: token, 'x-token': token, 'x-lang': 'en' });
-  const api = direct ? {
+  const api = {
     // Tanpa ML_SENDVC_URL pemain meminta kodenya sendiri di situs resmi.
     sendCode: mlDirect.sendVc
       ? (a) => moonton(mlDirect.sendVc, { form: { roleId: a.role_id, zoneId: a.zone_id, referer, type: 'web' } })
@@ -103,13 +88,12 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       headers: { ...auth(token), ...(mlDirect.actId && { 'x-actid': mlDirect.actId }), ...(mlDirect.appId && { 'x-appid': mlDirect.appId }) },
     }),
     stats: mlDirect.stats && ((token) => moonton(mlDirect.stats, { headers: auth(token) })),
-  } : {
-    sendCode: (a) => rone('/user/auth/send-vc', { body: a }),
-    login: (a, vc) => rone('/user/auth/login', { body: { ...a, vc } }),
-    info: (token) => rone('/user/info', { token }),
-    stats: (token) => rone('/user/stats', { token }),
-    // Endpoint ini ditandai deprecated oleh Rone, jadi bisa hilang sewaktu-waktu.
-    matches: (token, sid, cursor) => rone(`/user/matches?sid=${sid}&limit=20&lang=en${cursor ? `&last_cursor=${cursor}` : ''}`, { token }),
+    // shortcut: parameter halaman belum dicocokkan dengan request asli; sesuaikan kalau Moonton menolak.
+    matches: mlDirect.matches && ((token, sid, cursor) => {
+      const url = new URL(mlDirect.matches);
+      url.search = new URLSearchParams({ sid, limit: 20, ...(cursor && { last_cursor: cursor }) });
+      return moonton(url.href, { headers: auth(token) });
+    }),
   };
   const account = ({ roleId, zoneId }) => {
     const role_id = Number(roleId), zone_id = Number(zoneId);
@@ -158,10 +142,9 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const ml = {
     label: 'Mobile Legends',
     every: 10000,
-    // Tabel tingkat berasal dari Rone, jadi kreditnya tetap ditulis di mode langsung.
-    credit: direct ? 'live.mangadx.biz.id. Game data © Moonton.' : 'live.mangadx.biz.id. © Moonton.',
+    credit: 'live.mangadx.biz.id. Game data © Moonton.',
     needsCode: true,
-    enabled: !mlOff,
+    enabled: !mlOff && !!(mlDirect.login && mlDirect.info),
     fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server' }, { name: 'vc', label: 'Kode dari surat game' }],
     sendCode: (input) => api.sendCode(account(input)),
     // Kode hanya diteruskan sekali; yang disimpan token hasilnya.

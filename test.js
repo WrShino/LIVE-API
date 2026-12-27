@@ -4,7 +4,7 @@ const { buildApp } = require('./src/app');
 const { loadConfig } = require('./src/config');
 const { createProviders } = require('./src/providers');
 
-// mode langsung: tidak ada satu pun request ke Rone
+// Mobile Legends: semua request langsung ke Moonton
 async function testDirect() {
   assert.throws(() => loadConfig({ DATABASE_URL: 'mysql://x', APP_SECRET: 'x', ML_INFO_URL: 'http://a.test' }), /ML_INFO_URL/);
   const calls = [];
@@ -23,6 +23,14 @@ async function testDirect() {
   assert.deepStrictEqual([card.rank, card.stars, card.info, card.wins], ['Mythic', 0, 'Tertinggi: Warrior III', undefined]);
   assert.deepStrictEqual(calls.map((c) => c.url), ['https://m.test/login', 'https://m.test/info']);
   assert.strictEqual(calls[0].body, 'roleId=1&zoneId=2&vc=9&referer=academy&type=web');
+  const withMatches = createProviders({
+    fetch: async (url) => Response.json({ code: 0, data: url.includes('/info') ? { name: 'A', rank_level: 1, history_rank_level: 1 }
+      : url.includes('/stats') ? { sids: [3, 4], wc: 100, tc: 200 }
+        : { result: [{ res: 1, ts: 2 }, { res: 0, ts: 1 }, { res: 1, ts: 3 }], pageInfo: { hasNext: false } } }),
+    mlDirect: { login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats', matches: 'https://m.test/matches' },
+  }).ml;
+  const season = await withMatches.load({ token: 't' });
+  assert.deepStrictEqual([season.wins, season.losses], [2, 1]);
   assert.deepStrictEqual([calls[1].headers.authorization, calls[1].headers['x-token'], calls[1].headers['x-actid']], ['t', 't', '7']);
 }
 
@@ -31,19 +39,20 @@ const config = {
   baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
   oauth: { google: { id: 'gid', secret: 's' }, discord: {} },
   keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k' },
+  mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats' },
 };
 let who = 'u1';
 let mlLevel = 113, mlDown = false;
 const fakeFetch = async (url, opts) => {
   const ok = (data) => Response.json(data);
-  const rone = (data) => ok({ code: 0, data });
+  const ml = (data) => ok({ code: 0, data });
   if (url.includes('oauth2.googleapis.com/token')) return ok({ access_token: 'a' });
   if (url.includes('openidconnect')) return ok({ sub: who, name: 'Sari ' + who });
-  if (mlDown && url.includes('rone.dev')) return new Response('', { status: 401 });
-  if (url.includes('send-vc')) return rone({});
-  if (url.includes('/user/auth/login')) return rone({ jwt: 'token-rahasia' });
-  if (url.includes('/user/info')) return rone({ name: 'Sari ML', rank_level: mlLevel, history_rank_level: 170 });
-  if (url.includes('/user/stats')) return rone({ wc: 188, tc: 279 });
+  if (mlDown && url.includes('m.test')) return new Response('', { status: 401 });
+  if (url.includes('/sendVc')) return ml({});
+  if (url.includes('m.test/login')) return ml({ jwt: 'token-rahasia' });
+  if (url.includes('m.test/info')) return ml({ name: 'Sari ML', rank_level: mlLevel, history_rank_level: 170 });
+  if (url.includes('m.test/stats')) return ml({ wc: 188, tc: 279 });
   if (url.endsWith('/wl')) return ok({ win: 10, lose: 4 });
   if (url.includes('opendota')) return ok({ profile: { personaname: 'Dendi' }, rank_tier: 53 });
   if (url.includes('playerNames')) return ok({ data: [{ id: 'a1', attributes: { name: 'Budi' } }] });
@@ -143,7 +152,7 @@ async function login(app, id) {
   let linked = await link({ type: 'ml', roleId: '1', zoneId: '2', vc: '1234' });
   assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '1', '5', '188', '91']);
   assert.strictEqual(linked.data.info, 'Tertinggi: Mythical Honor');
-  assert(linked.data.credit.includes('Rone') && !JSON.stringify(linked).includes('token-rahasia'));
+  assert(linked.data.credit.includes('Moonton') && !JSON.stringify(linked).includes('token-rahasia'));
   const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = ?', [mine.id]))[0]);
   assert(!stored.includes('token-rahasia') && !stored.includes('1234'), 'token terenkripsi, kode tidak disimpan');
 
