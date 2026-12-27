@@ -82,7 +82,11 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       },
       body: form && String(new URLSearchParams(form)),
     });
-    if (json.code !== 0) throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
+    if (json.code !== 0) {
+      // Hanya kode dan alasan dari Moonton: tanpa ID, kode surat, atau token.
+      console.warn(`Moonton menolak ${new URL(url).pathname}: code=${json.code} msg=${String(json.msg ?? json.message ?? '').slice(0, 200)}`);
+      throw fail(400, 'Mobile Legends menolak. Periksa ID, Server, dan kode; kalau sudah lama, hubungkan ulang.');
+    }
     return json.data;
   }
   const referer = mlDirect.appId && mlDirect.actId ? `${mlDirect.appId}_${mlDirect.actId}` : 'academy';
