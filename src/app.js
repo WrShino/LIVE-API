@@ -5,6 +5,7 @@ const authRoutes = require('./auth');
 const { randomToken, sha256, sealer } = require('./security');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
 const { createProviders } = require('./providers');
+const { botRoutes } = require('./discord');
 
 const MAX_OVERLAYS = 5;
 const MAX_VIEWERS = 5; // koneksi serentak per overlay
@@ -29,6 +30,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   // CSRF: perubahan data hanya boleh datang dari halaman kita sendiri.
   app.addHook('onRequest', async (req) => {
+    if (req.routeOptions.url === '/discord/interactions') return; // dari server Discord, diperiksa lewat tanda tangan
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== config.baseUrl) {
       throw fail(403, 'Permintaan ditolak. Buka aplikasi dari alamat resminya.');
     }
@@ -44,6 +46,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   });
 
   authRoutes(app, { db, config, fetch });
+  if (config.discordPublicKey) await app.register(botRoutes, { db, config, box });
   for (const page of ['otomatis', 'manual', 'saran', 'tampilan', 'obs', 'akun']) {
     app.get(`/${page}`, (req, reply) => reply.sendFile('index.html'));
   }

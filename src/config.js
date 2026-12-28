@@ -32,6 +32,7 @@ function loadConfig(env = process.env) {
     trustProxy: env.TRUST_PROXY ? +env.TRUST_PROXY : false,
     devLogin: local && env.DEV_LOGIN === '1',
     contact: env.CONTACT,
+    discordPublicKey: env.DISCORD_PUBLIC_KEY,
     mlOff: env.ML_OFF === '1',
     mlDirect: {
       sendVc: httpsOnly(env, 'ML_SENDVC_URL'), login: httpsOnly(env, 'ML_LOGIN_URL'),

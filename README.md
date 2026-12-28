@@ -63,6 +63,16 @@ Endpoint ini tidak didokumentasikan: bisa berubah kapan saja, dan memakainya dar
 Honor of Kings, Free Fire, PUBG Mobile, Roblox: tidak ada sumber resmi untuk rank, pakai isian manual.
 Valorant dan League of Legends: Riot mewajibkan production key yang harus diajukan dulu.
 
+## Bot Discord
+
+Perintah `/rank` (kartu rank, terlihat di channel) dan `/overlay` (alamat OBS, hanya terlihat oleh pemiliknya).
+Pengguna harus sudah masuk di website dengan Discord. Data `/rank` adalah data terakhir yang tersimpan.
+
+1. Isi `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, dan `DISCORD_PUBLIC_KEY` di `.env`, lalu jalankan ulang.
+   Perintah didaftarkan otomatis saat server menyala.
+2. Developer Portal > General Information > Interactions Endpoint URL: `https://domain-anda/discord/interactions`.
+3. Pasang bot: `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=applications.commands`
+
 ## Belum ada
 
 - Redis dan worker terpisah: batas request dan penyegaran ada di satu proses, jadi jalankan satu server aplikasi saja.

@@ -1,8 +1,11 @@
 const assert = require('assert');
+const crypto = require('crypto');
 const { openDb } = require('./src/db');
 const { buildApp } = require('./src/app');
 const { loadConfig } = require('./src/config');
 const { createProviders } = require('./src/providers');
+const { registerCommands } = require('./src/discord');
+const keyPair = crypto.generateKeyPairSync('ed25519');
 
 // Mobile Legends: semua request langsung ke Moonton
 async function testDirect() {
@@ -61,7 +64,7 @@ const fromHarUrl = (url) => require('./scripts/ml-har').fromHar({ log: { entries
 
 const base = 'http://app.test';
 const config = {
-  contact: 'halo@app.test', baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
+  contact: 'halo@app.test', discordPublicKey: keyPair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex'), baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
   oauth: { google: { id: 'gid', secret: 's' }, discord: {} },
   keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k' },
   mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats' },
@@ -220,6 +223,27 @@ async function login(app, id) {
   assert.strictEqual((await req('PUT', src, a, { type: 'clashroyale', tag: '../x' })).statusCode, 400);
   assert.strictEqual((await req('DELETE', src, a)).json().source, null);
   assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/refresh`, a)).statusCode, 400);
+
+  // ---------- bot Discord ----------
+  const interact = (body, sign = true) => {
+    const payload = JSON.stringify(body), timestamp = '1';
+    const signature = sign ? crypto.sign(null, Buffer.from(timestamp + payload), keyPair.privateKey).toString('hex') : '00'.repeat(64);
+    return app.inject({ method: 'POST', url: '/discord/interactions', payload,
+      headers: { 'content-type': 'application/json', 'x-signature-ed25519': signature, 'x-signature-timestamp': timestamp } });
+  };
+  const command = async (name, id) => (await interact({ type: 2, data: { name }, member: { user: { id } } })).json().data;
+  assert.strictEqual((await interact({ type: 1 }, false)).statusCode, 401);
+  assert.deepStrictEqual((await interact({ type: 1 })).json(), { type: 1 });
+  assert.match((await command('rank', '999')).content, /Belum ada data/);
+  await db.query("UPDATE users SET provider = 'discord', provider_id = '42' WHERE provider_id = 'u1'");
+  await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { name: '[klik](x)', rank: 'Epic' });
+  const rank = await command('rank', '42');
+  assert(rank.embeds.some((e) => e.title === '\\[klik\\]\\(x\\)'), JSON.stringify(rank));
+  const links = await command('overlay', '42');
+  assert.deepStrictEqual([links.flags, links.content.includes(`${base}/o/`)], [64, true]);
+  const sent = [];
+  await registerCommands({ id: '1', secret: 's' }, async (url, opts) => { sent.push([url, opts.method]); return Response.json({ access_token: 't' }); });
+  assert.deepStrictEqual(sent.map((c) => c[1]), ['POST', 'PUT']);
 
   assert.strictEqual((await req('DELETE', '/api/v1/me', a)).statusCode, 200);
   assert.strictEqual((await app.inject({ url: '/api/v1/me', cookies: a })).statusCode, 401);
