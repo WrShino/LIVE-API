@@ -17,6 +17,15 @@ async function api(url, method = 'GET', body) {
   return json;
 }
 
+// Pengganti confirm() bawaan. Esc atau Batal = false.
+function ask(text) {
+  const box = $('ask');
+  $('asktext').textContent = text;
+  box.returnValue = '';
+  box.showModal();
+  return new Promise((done) => box.addEventListener('close', () => done(box.returnValue === 'ya'), { once: true }));
+}
+
 // Semua aksi tombol lewat sini supaya kesalahan selalu terlihat oleh pengguna.
 const run = (fn) => async (event) => {
   event?.preventDefault();
@@ -118,10 +127,24 @@ function showFields() {
 }
 const autoInput = () => Object.fromEntries(new FormData($('auto')));
 
+// Jeda kirim kode 1 menit per ID-Server. Server yang menegakkan; ini hanya hitungan mundurnya.
+const cooling = new Map();
+let sending = false;
+const codeKey = ({ roleId, zoneId } = autoInput()) => `${Number(roleId)}:${Number(zoneId)}`;
+function tickCode() {
+  const left = Math.ceil(((cooling.get(codeKey()) || 0) - Date.now()) / 1000);
+  $('sendcode').disabled = sending || left > 0;
+  $('sendcode').textContent = left > 0 ? `Kirim ulang (${left} dtk)` : 'Kirim kode';
+}
+$('auto').addEventListener('input', tickCode);
+setInterval(tickCode, 1000);
+
 function list(selectedId) {
   $('pick').replaceChildren(...overlays.map((o, i) => new Option(o.data.name ? `${i + 1} (${o.data.name})` : `${i + 1}`, o.id)));
   const chosen = overlays.find((o) => o.id === selectedId) || overlays[0];
   $('pick').value = chosen.id;
+  $('add').disabled = overlays.length >= 5; // sama dengan MAX_OVERLAYS di server
+  $('add').textContent = `Tambah (${overlays.length}/5)`;
   show(chosen);
 }
 
@@ -155,10 +178,18 @@ document.querySelector('.tabs').onclick = (e) => {
 onpopstate = route;
 $('sendcode').onclick = run(async () => {
   const { roleId, zoneId } = autoInput();
-  const who = await api(`/api/v1/overlays/${current.id}/ml/check`, 'POST', { roleId, zoneId });
-  if (who.name && !confirm(`Apakah ini akun Anda?\n\nNama: ${who.name}\nID: ${roleId} (${zoneId})${who.country ? `\nNegara: ${who.country}` : ''}`)) return say('Kode tidak dikirim. Periksa ID dan Server.');
-  await api(`/api/v1/overlays/${current.id}/ml/code`, 'POST', { roleId, zoneId });
-  say('Kode terkirim. Buka kotak surat di Mobile Legends, lalu isi kodenya.');
+  sending = true;
+  tickCode();
+  try {
+    const who = await api(`/api/v1/overlays/${current.id}/ml/check`, 'POST', { roleId, zoneId });
+    if (who.name && !(await ask(`Apakah ini akun Anda?\n\nNama: ${who.name}\nID: ${roleId} (${zoneId})${who.country ? `\nNegara: ${who.country}` : ''}`))) return say('Kode tidak dikirim. Periksa ID dan Server.');
+    await api(`/api/v1/overlays/${current.id}/ml/code`, 'POST', { roleId, zoneId });
+    cooling.set(codeKey({ roleId, zoneId }), Date.now() + 60000);
+    say('Kode terkirim. Buka kotak surat di Mobile Legends, lalu isi kodenya.');
+  } finally {
+    sending = false;
+    tickCode();
+  }
 });
 $('auto').onsubmit = run(async () => {
   say('Mengambil data…');
@@ -193,7 +224,7 @@ $('copy').onclick = run(async () => {
   catch { $('url').type = 'text'; $('url').select(); say('Tekan Ctrl+C untuk menyalin.'); }
 });
 $('rotate').onclick = run(async () => {
-  if (!confirm('Alamat lama akan mati dan harus diganti di OBS. Lanjut?')) return;
+  if (!(await ask('Alamat lama akan mati dan harus diganti di OBS. Lanjut?'))) return;
   const next = await api(`/api/v1/overlays/${current.id}/rotate`, 'POST');
   overlays = overlays.map((o) => (o.id === next.id ? next : o));
   list(next.id);
@@ -206,7 +237,7 @@ $('add').onclick = run(async () => {
   say('Overlay baru dibuat.');
 });
 $('del').onclick = run(async () => {
-  if (!confirm('Overlay ini dihapus permanen dan alamatnya di OBS mati. Lanjut?')) return;
+  if (!(await ask('Overlay ini dihapus permanen dan alamatnya di OBS mati. Lanjut?'))) return;
   await api(`/api/v1/overlays/${current.id}`, 'DELETE');
   overlays = overlays.filter((o) => o.id !== current.id);
   if (!overlays.length) overlays.push(await api('/api/v1/overlays', 'POST'));
@@ -215,7 +246,7 @@ $('del').onclick = run(async () => {
 });
 $('logout').onclick = run(async () => { await api('/auth-logout', 'POST'); location.href = '/'; });
 $('remove').onclick = run(async () => {
-  if (!confirm('Akun dan semua overlay dihapus permanen. Lanjut?')) return;
+  if (!(await ask('Akun dan semua overlay dihapus permanen. Lanjut?'))) return;
   await api('/api/v1/me', 'DELETE');
   location.href = '/';
 });

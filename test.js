@@ -172,7 +172,16 @@ async function login(app, id) {
   assert.strictEqual((await req('PUT', src, a, { type: '__proto__' })).statusCode, 400);
 
   const code = () => req('POST', `/api/v1/overlays/${mine.id}/ml/code`, a, { roleId: 1, zoneId: 2 });
-  assert.deepStrictEqual([(await code()).statusCode, (await code()).statusCode, (await code()).statusCode, (await code()).statusCode], [200, 200, 200, 429]);
+  // jeda 1 menit per ID-Server, lalu maksimal 3 kali per jam
+  const realNow = Date.now;
+  let skew = -300000; // mulai di masa lalu, supaya jeda antar request sumber tidak tertinggal di masa depan
+  Date.now = () => realNow() + skew;
+  const statuses = [(await code()).statusCode];
+  const early = await code();
+  assert.deepStrictEqual([early.statusCode, /Tunggu \d+ detik/.test(early.json().error.message)], [429, true]);
+  for (let i = 0; i < 3; i++) { skew += 61000; statuses.push((await code()).statusCode); }
+  Date.now = realNow;
+  assert.deepStrictEqual(statuses, [200, 200, 200, 429]);
 
   const check = await req('POST', `/api/v1/overlays/${mine.id}/ml/check`, a, { roleId: 1, zoneId: 2 });
   assert.deepStrictEqual(check.json(), { name: '' });

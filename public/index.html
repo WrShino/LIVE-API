@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=2">
+<link rel="stylesheet" href="/app.css?v=3">
 <link rel="icon" href="data:,">
 
 <section id="login" hidden>
@@ -219,6 +219,15 @@
     </aside>
   </div>
 </div>
+<dialog id="ask" aria-labelledby="asktext">
+  <form method="dialog">
+    <p id="asktext"></p>
+    <div class="actions">
+      <button class="quiet" value="" autofocus>Batal</button>
+      <button value="ya">Ya</button>
+    </div>
+  </form>
+</dialog>
 <div id="msg" role="status"></div>
 <script src="/themes.js?v=5"></script>
-<script src="/app.js?v=6"></script>
+<script src="/app.js?v=7"></script>
