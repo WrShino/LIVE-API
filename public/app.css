@@ -93,7 +93,7 @@ html { scroll-behavior: smooth; }
 .band ol b { display: block; }
 .band li { margin-bottom: 8px; } .band ol li { margin: 0; }
 footer { background: var(--studio); color: #c6cbd8; padding: 28px 0; font-size: 14px; }
-footer .brand { color: #fff; } footer p { margin: 4px 0; }
+footer .brand { color: #fff; } footer a { color: #fff; } footer p { margin: 4px 0; }
 @media (max-width: 800px) {
   .hero { padding: 40px 0 48px; } .band { padding: 44px 0; }
   .hero .wrap, .cols { grid-template-columns: minmax(0,1fr); gap: 32px; }

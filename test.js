@@ -124,6 +124,7 @@ async function login(app, id) {
 
   assert.strictEqual((await app.inject('/api/v1/me')).statusCode, 401);
   assert.strictEqual((await app.inject('/auth-dev')).statusCode, 404);
+  for (const page of ['/ketentuan', '/privasi']) assert((await app.inject(page)).body.includes('<h1>'), page);
   assert.strictEqual((await app.inject('/auth/google/callback?code=c&state=palsu')).headers.location, '/?gagal=1');
 
   const a = await login(app, 'u1');
