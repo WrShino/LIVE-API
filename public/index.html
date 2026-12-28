@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=4">
+<link rel="stylesheet" href="/app.css?v=5">
 <link rel="icon" href="data:,">
 
 <section id="login" hidden>
@@ -120,7 +120,7 @@
           <p id="status"></p>
           <button id="refresh">Segarkan sekarang</button>
           <button class="quiet" id="unlink">Putuskan</button>
-          <p class="note">Selama terhubung, isian manual untuk rank akan tertimpa. Untuk ganti game atau akun, putuskan dulu.</p>
+          <p class="note">Selama terhubung, isian yang diisi otomatis terkunci di menu Isi manual. Untuk ganti game atau akun, putuskan dulu.</p>
         </div>
         <form id="auto">
           <fieldset><legend>Game</legend><div id="ptype" class="choices"></div></fieldset>
@@ -136,6 +136,7 @@
       <section data-page="/manual">
         <h1>Isi manual</h1>
         <p class="lead">Untuk Honor of Kings, Free Fire, PUBG Mobile, dan game lain tanpa sumber otomatis.</p>
+        <p class="note" id="locked" hidden>Isian abu-abu diisi otomatis dari akun game. Untuk mengubahnya, tekan Putuskan di menu Rank otomatis.</p>
         <form id="form">
           <div class="fields two">
             <label>Game <input name="game" list="games" maxlength="80"></label>
@@ -230,4 +231,4 @@
 </dialog>
 <div id="msg" role="status"></div>
 <script src="/themes.js?v=5"></script>
-<script src="/app.js?v=7"></script>
+<script src="/app.js?v=8"></script>
