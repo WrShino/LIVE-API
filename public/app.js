@@ -155,6 +155,8 @@ document.querySelector('.tabs').onclick = (e) => {
 onpopstate = route;
 $('sendcode').onclick = run(async () => {
   const { roleId, zoneId } = autoInput();
+  const who = await api(`/api/v1/overlays/${current.id}/ml/check`, 'POST', { roleId, zoneId });
+  if (who.name && !confirm(`Apakah ini akun Anda?\n\nNama: ${who.name}\nID: ${roleId} (${zoneId})${who.country ? `\nNegara: ${who.country}` : ''}`)) return say('Kode tidak dikirim. Periksa ID dan Server.');
   await api(`/api/v1/overlays/${current.id}/ml/code`, 'POST', { roleId, zoneId });
   say('Kode terkirim. Buka kotak surat di Mobile Legends, lalu isi kodenya.');
 });

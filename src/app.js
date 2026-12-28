@@ -195,6 +195,11 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     return { ok: true };
   });
 
+  app.post('/api/v1/overlays/:id/ml/check', strict, async (req) => {
+    await ownOverlay(req);
+    return usable('ml').check(req.body || {});
+  });
+
   app.put('/api/v1/overlays/:id/source', strict, async (req) => {
     const row = await ownOverlay(req);
     const { type, ...input } = req.body || {};

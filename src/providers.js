@@ -153,6 +153,16 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     enabled: !mlOff && !!(mlDirect.login && mlDirect.info),
     fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server' }, { name: 'vc', label: 'Kode dari surat game' }],
     sendCode: (input) => api.sendCode(account(input)),
+    // Nama akun untuk dikonfirmasi pemiliknya sebelum kode dikirim. Sumbernya pihak ketiga, tanpa foto profil.
+    async check(input) {
+      const { role_id, zone_id } = account(input);
+      if (!mlDirect.nick) return { name: '' };
+      const url = new URL(mlDirect.nick);
+      url.search = new URLSearchParams({ id: role_id, server: zone_id });
+      const r = await request(mlGate, url.href, { headers: { 'User-Agent': userAgent } });
+      if (!r.success || !clean(r.name)) throw fail(404, 'Akun tidak ditemukan. Periksa ID dan Server.');
+      return { name: clean(r.name), country: clean(r.country) };
+    },
     // Kode hanya diteruskan sekali; yang disimpan token hasilnya.
     async connect(input) {
       const vc = Number(input.vc);
@@ -172,7 +182,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       } catch { /* menang/kalah opsional */ }
       let recent = {};
       if (api.matches && sid) try {
-        const first = await cached(`mm:${token}`, 30000, () => api.matches(token, sid));
+        const first = await api.matches(token, sid); // tanpa cache: match baru tampil di penyegaran berikutnya
         const { result = [] } = first;
         const list = [...result].sort((a, b) => b.ts - a.ts);
         // Awal hari menurut WIB (UTC+7).
