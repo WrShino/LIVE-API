@@ -215,6 +215,9 @@ async function login(app, id) {
   await live.body.cancel();
 
   const dota = await link({ type: 'dota', steam: 'https://steamcommunity.com/profiles/76561197960265729/' });
+  // isian otomatis terkunci, sisanya tetap bisa diubah
+  const edited = (await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { rank: 'Palsu', heroPower: '999' })).json().data;
+  assert.deepStrictEqual([edited.rank, edited.heroPower], ['Legend', '999']);
   assert.deepStrictEqual([dota.data.rank, dota.data.stars, dota.data.wins, dota.data.info], ['Legend', '3', '10', '']);
   assert.strictEqual((await link({ type: 'pubg', username: 'Budi', platform: 'steam', region: 'pc-sea', mode: 'squad' })).data.topGlobal, '#7 pc-sea');
   assert.strictEqual((await link({ type: 'faceit', nickname: 'Ace' })).data.losses, '12');

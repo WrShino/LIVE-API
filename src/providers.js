@@ -147,6 +147,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
 
   const ml = {
     label: 'Mobile Legends',
+    locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'info', ...(api.stats ? ['wins', 'losses'] : []), ...(api.stats && api.heroes ? ['heroPower'] : [])],
     every: 10000,
     credit: 'live.mangadx.biz.id. Game data © Moonton.',
     needsCode: true,
@@ -223,6 +224,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const pubgGet = (shard, route) => request(pubgGate, `https://api.pubg.com/shards/${shard}${route}`, bearer(keys.pubg, { Accept: 'application/vnd.api+json' }));
   const pubg = {
     label: 'PUBG (PC/Konsol)',
+    locks: ['game', 'name', 'rank', 'wins', 'losses', 'topGlobal', 'info'],
     every: 60000,
     enabled: !!keys.pubg,
     fields: [
@@ -268,6 +270,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const dotaGate = gate(1100); // 60 request per menit tanpa kunci
   const dota = {
     label: 'Dota 2',
+    locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'topGlobal'],
     every: 60000,
     credit: 'Data dari OpenDota',
     enabled: true,
@@ -298,6 +301,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const faceitGet = (route) => request(faceitGate, `https://open.faceit.com/data/v4${route}`, bearer(keys.faceit));
   const faceit = {
     label: 'CS2 (FACEIT)',
+    locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
     every: 15000,
     credit: 'Data dari FACEIT',
     enabled: !!keys.faceit,
@@ -321,8 +325,9 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
 
   // ---------- Game Supercell (API resmi) ----------
   const scGate = gate(200);
-  const supercell = (label, host, key, toCard) => ({
+  const supercell = (label, host, key, locks, toCard) => ({
     label,
+    locks: ['game', 'name', 'rank', 'info', ...locks],
     every: 15000,
     credit: 'Tidak resmi dan tidak didukung Supercell',
     enabled: !!key,
@@ -343,10 +348,10 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     pubg,
     dota,
     faceit,
-    clashroyale: supercell('Clash Royale', 'api.clashroyale.com', keys.clashroyale, (p) => ({
+    clashroyale: supercell('Clash Royale', 'api.clashroyale.com', keys.clashroyale, ['wins', 'losses'], (p) => ({
       rank: p.arena?.name || `${p.trophies} Piala`, wins: p.wins, losses: p.losses, info: `Piala ${p.trophies} · Terbaik ${p.bestTrophies}`,
     })),
-    brawlstars: supercell('Brawl Stars', 'api.brawlstars.com', keys.brawlstars, (p) => ({
+    brawlstars: supercell('Brawl Stars', 'api.brawlstars.com', keys.brawlstars, ['wins'], (p) => ({
       rank: `${p.trophies} Piala`, wins: p['3vs3Victories'], info: `Terbaik ${p.highestTrophies}`,
     })),
   };

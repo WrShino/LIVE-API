@@ -87,6 +87,13 @@ function showSource() {
   $('linked').hidden = !source;
   $('auto').hidden = !!source; // sudah terhubung: formnya tidak perlu tampil lagi
   $('tally').textContent = '';
+  const locks = providers.find((p) => p.id === source?.type)?.locks || [];
+  for (const k of FIELDS) {
+    const input = $('form').elements[k];
+    input.disabled = locks.includes(k);
+    if (input.disabled) input.value = current.data[k]; // ikut data terbaru
+  }
+  $('locked').hidden = !locks.length;
   if (!source) return;
   const label = providers.find((p) => p.id === source.type)?.label || source.type;
   const at = new Date(source.checkedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });

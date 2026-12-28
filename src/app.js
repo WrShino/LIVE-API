@@ -194,7 +194,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   app.get('/api/v1/providers', async (req) => {
     await userOf(req);
     return Object.entries(providers).filter(([, p]) => p.enabled)
-      .map(([id, p]) => ({ id, label: p.label, fields: p.fields, needsCode: !!p.needsCode }));
+      .map(([id, p]) => ({ id, label: p.label, fields: p.fields, needsCode: !!p.needsCode, locks: p.locks }));
   });
 
   app.post('/api/v1/overlays/:id/ml/code', strict, async (req) => {
@@ -266,6 +266,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   app.patch('/api/v1/overlays/:id', async (req) => {
     const row = await ownOverlay(req);
     const changes = applyPatch({}, req.body || {});
+    // Isian yang diisi otomatis terkunci selama akun game terhubung.
+    for (const k of providers[row.source?.type]?.locks || []) delete changes[k];
     if ('rank' in changes && changes.rank !== row.data.rank) changes.rankIcon = '';
     if (changes.rank === '') changes.credit = '';
     return { data: await merge(row.id, changes) };
