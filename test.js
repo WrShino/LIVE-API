@@ -20,6 +20,10 @@ async function testDirect() {
   const sent = calls.pop();
   assert.deepStrictEqual([sent.url, sent.method, sent.body], ['https://m.test/sendVc', 'POST', 'roleId=1&zoneId=2&referer=academy&type=web']);
   const card = await ml.load(await ml.connect({ roleId: '1', zoneId: '2', vc: '9' }));
+  const nick = (body) => createProviders({ fetch: async (url) => Response.json(url === 'https://n.test/ml?id=1&server=2' ? body : {}), mlDirect: { nick: 'https://n.test/ml' } }).ml;
+  assert.deepStrictEqual(await nick({ success: true, name: 'arxy', country: 'Indonesia' }).check({ roleId: '1', zoneId: '2' }), { name: 'arxy', country: 'Indonesia' });
+  await assert.rejects(nick({ success: false }).check({ roleId: '1', zoneId: '2' }), /tidak ditemukan/);
+  assert.deepStrictEqual(await ml.check({ roleId: '1', zoneId: '2' }), { name: '' });
   assert.deepStrictEqual([card.rank, card.stars, card.info, card.wins], ['Mythic', 0, 'Tertinggi: Warrior III', undefined]);
   assert.deepStrictEqual(calls.map((c) => c.url), ['https://m.test/login', 'https://m.test/info']);
   assert.strictEqual(calls[0].body, 'roleId=1&zoneId=2&vc=9&referer=academy&type=web');
@@ -170,6 +174,9 @@ async function login(app, id) {
   const code = () => req('POST', `/api/v1/overlays/${mine.id}/ml/code`, a, { roleId: 1, zoneId: 2 });
   assert.deepStrictEqual([(await code()).statusCode, (await code()).statusCode, (await code()).statusCode, (await code()).statusCode], [200, 200, 200, 429]);
 
+  const check = await req('POST', `/api/v1/overlays/${mine.id}/ml/check`, a, { roleId: 1, zoneId: 2 });
+  assert.deepStrictEqual(check.json(), { name: '' });
+  assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/ml/check`, b, { roleId: 1, zoneId: 2 })).statusCode, 404);
   let linked = await link({ type: 'ml', roleId: '1', zoneId: '2', vc: '1234' });
   assert.deepStrictEqual([linked.data.rank, linked.data.stars, linked.data.starsMax, linked.data.wins, linked.data.losses], ['Legend IV', '1', '5', '188', '91']);
   assert.strictEqual(linked.data.info, 'Tertinggi: Mythical Honor');

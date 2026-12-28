@@ -52,6 +52,8 @@ Alamat endpoint Moonton tidak disertakan. Ambil dari akun sendiri:
 1. Buka halaman resmi mobilelegends.com yang meminta login dengan ID, Server, dan kode surat game.
 2. Tekan F12 > Network, centang Preserve log, lalu login dan buka profil Anda.
 3. Klik kanan daftar request > Save all as HAR (pilih yang menyertakan data sensitif kalau ditanya).
+Kalau `ML_NICK_URL` diisi, tombol Kirim kode lebih dulu menampilkan nama akun untuk dikonfirmasi. ID dan Server pemain dikirim ke layanan pihak ketiga itu; foto profil tidak tersedia.
+
 Tombol Kirim kode memanggil `ML_SENDVC_URL` (maksimal 3 kali per jam per pengguna dan per akun). Kalau kosong, pemain meminta kode di situs resmi, lalu memasukkannya di sini.
 
 4. `node scripts/ml-har.js rekaman.har`, salin hasilnya ke `.env`, lalu **hapus file HAR** (isinya token Anda).

@@ -10,6 +10,7 @@ services:
       CONTACT: ${CONTACT}
       ML_OFF: ${ML_OFF}
       ML_SENDVC_URL: ${ML_SENDVC_URL}
+      ML_NICK_URL: ${ML_NICK_URL}
       ML_LOGIN_URL: ${ML_LOGIN_URL}
       ML_INFO_URL: ${ML_INFO_URL}
       ML_STATS_URL: ${ML_STATS_URL}
