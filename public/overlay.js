@@ -36,6 +36,7 @@ function showResult(win) {
 }
 
 function render(s) {
+  s.name = s.hideName ? '' : s.nameAs || s.name; // nama pilihan pengguna menang atas nama dari game
   for (const k of ['game', 'name', 'rank', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'credit', 'last', 'today']) {
     $(k).textContent = s[k] ? ($(k).dataset.label || '') + s[k] : '';
   }
@@ -55,8 +56,8 @@ function render(s) {
   $('winbox').hidden = !s.wins;
   $('losebox').hidden = !s.losses;
   $('counters').replaceChildren(...s.counters.map((c) => Object.assign(document.createElement('li'), { textContent: c })));
-  $('card').hidden = !(s.name || s.rank);
-  $('box').hidden = !(s.name || s.rank || s.counters.length);
+  $('card').hidden = !!s.hidden || !(s.name || s.rank);
+  $('box').hidden = $('card').hidden && !s.counters.length;
 
   // Ganti rank atau divisi: bintang mulai dari hitungan lain, jadi nama rank saja yang dianimasikan.
   if (prev && prev.name === s.name) {

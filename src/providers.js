@@ -266,6 +266,14 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     },
   };
 
+  // Friend ID, SteamID64, atau link /profiles/… menjadi ID akun.
+  const steamAccount = (value) => {
+    const found = clean(value).match(/^(?:.*\/(?:profiles|players)\/)?(\d{1,17})\/?$/);
+    if (!found) throw fail(400, 'Isi angka Friend ID, SteamID64, atau link /profiles/….');
+    const n = BigInt(found[1]);
+    return String(n > 76561197960265728n ? n - 76561197960265728n : n);
+  };
+
   // ---------- Dota 2 (OpenDota) ----------
   const dotaGate = gate(1100); // 60 request per menit tanpa kunci
   const dota = {
@@ -276,10 +284,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     enabled: true,
     fields: [{ name: 'steam', label: 'Friend ID Dota atau link profil Steam /profiles/…' }],
     async connect(i) {
-      const found = clean(i.steam).match(/^(?:.*\/(?:profiles|players)\/)?(\d{1,17})\/?$/);
-      if (!found) throw fail(400, 'Isi angka Friend ID, SteamID64, atau link /profiles/….');
-      const n = BigInt(found[1]);
-      return { id: String(n > 76561197960265728n ? n - 76561197960265728n : n) };
+      return { id: steamAccount(i.steam) };
     },
     async load({ id }) {
       const p = await cached(`d:${id}`, 55000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}`));
@@ -343,11 +348,252 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     },
   });
 
+  // ---------- Chess.com (API publik, tanpa kunci) ----------
+  const chessGate = gate(300);
+  const chessModes = ['rapid', 'blitz', 'bullet'];
+  const chess = {
+    label: 'Chess.com',
+    locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
+    every: 60000,
+    credit: 'Data dari Chess.com',
+    enabled: true,
+    fields: [{ name: 'username', label: 'Username Chess.com' }, { name: 'mode', label: 'Mode', options: chessModes }],
+    async connect(i) {
+      const username = need(i.username, 'Username');
+      if (!/^[A-Za-z0-9_-]{2,30}$/.test(username)) throw fail(400, 'Username tidak valid.');
+      return { username, mode: oneOf(i.mode, chessModes, 'Mode') };
+    },
+    async load({ username, mode }) {
+      const stats = await cached(`ch:${username.toLowerCase()}`, 55000, () =>
+        request(chessGate, `https://api.chess.com/pub/player/${username.toLowerCase()}/stats`, { headers: { 'User-Agent': userAgent } }));
+      const { last, best, record } = stats[`chess_${mode}`] || {};
+      return {
+        name: username, rank: last ? `${last.rating} ${mode[0].toUpperCase()}${mode.slice(1)}` : 'Belum ada rating',
+        wins: record?.win ?? '', losses: record?.loss ?? '',
+        info: [record && `Seri ${record.draw}`, best && `Terbaik ${best.rating}`].filter(Boolean).join(' · '),
+      };
+    },
+  };
+
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+  // ---------- Lichess (API publik, tanpa kunci) ----------
+  const lichessGate = gate(1000);
+  const lichessModes = ['rapid', 'blitz', 'bullet', 'classical'];
+  const lichess = {
+    label: 'Lichess',
+    locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
+    every: 60000,
+    credit: 'Data dari Lichess',
+    enabled: true,
+    fields: [{ name: 'username', label: 'Username Lichess' }, { name: 'mode', label: 'Mode', options: lichessModes }],
+    async connect(i) {
+      const username = need(i.username, 'Username');
+      if (!/^[A-Za-z0-9_-]{2,30}$/.test(username)) throw fail(400, 'Username tidak valid.');
+      return { username, mode: oneOf(i.mode, lichessModes, 'Mode') };
+    },
+    async load({ username, mode }) {
+      const p = await cached(`li:${username.toLowerCase()}`, 55000, () =>
+        request(lichessGate, `https://lichess.org/api/user/${username}`, { headers: { 'User-Agent': userAgent } }));
+      const perf = p.perfs?.[mode];
+      return {
+        name: p.username || username, rank: perf?.games ? `${perf.rating} ${cap(mode)}` : 'Belum ada rating',
+        wins: p.count?.win ?? '', losses: p.count?.loss ?? '',
+        info: p.count ? 'Menang/kalah dari semua mode' : '',
+      };
+    },
+  };
+
+  // ---------- Apex Legends (apexlegendsstatus.com, tidak resmi) ----------
+  const apexGate = gate(2100);
+  const apexPlatforms = ['PC', 'PS4', 'X1'];
+  const apex = {
+    label: 'Apex Legends',
+    locks: ['game', 'name', 'rank', 'topGlobal', 'info'],
+    every: 60000,
+    credit: 'Data dari apexlegendsstatus.com',
+    enabled: !!keys.apex,
+    fields: [{ name: 'player', label: 'Nama EA (bukan nama Steam)' }, { name: 'platform', label: 'Platform', options: apexPlatforms }],
+    async connect(i) { return { player: need(i.player, 'Nama'), platform: oneOf(i.platform, apexPlatforms, 'Platform') }; },
+    async load({ player, platform }) {
+      const url = `https://api.apexlegendsstatus.com/bridge?${new URLSearchParams({ player, platform })}`;
+      const { global: g } = await cached(`a:${platform}:${player}`, 55000, () => request(apexGate, url, { headers: { Authorization: keys.apex } }));
+      if (!g) throw fail(404, 'Akun tidak ditemukan. Periksa ejaannya.');
+      const r = g.rank;
+      return {
+        name: g.name, rank: r?.rankName ? `${r.rankName}${r.rankDiv ? ` ${r.rankDiv}` : ''} (${r.rankScore} RP)` : 'Belum ada rank',
+        topGlobal: r?.ladderPosPlatform > 0 ? `#${r.ladderPosPlatform}` : '',
+        info: g.level ? `Level ${g.level}` : '',
+      };
+    },
+  };
+
+  // ---------- Overwatch (OverFast, tidak resmi) ----------
+  const owGate = gate(1000);
+  const owRoles = ['tank', 'damage', 'support', 'open'];
+  const owPlatforms = ['pc', 'console'];
+  const overwatch = {
+    label: 'Overwatch',
+    locks: ['game', 'name', 'rank', 'info'],
+    every: 60000,
+    credit: 'Data dari OverFast, tidak didukung Blizzard',
+    enabled: true,
+    fields: [{ name: 'battletag', label: 'BattleTag (Nama#1234)' }, { name: 'role', label: 'Peran', options: owRoles }, { name: 'platform', label: 'Platform', options: owPlatforms }],
+    async connect(i) {
+      const found = clean(i.battletag).match(/^([^#\-/?.\s]{2,16})#(\d{3,8})$/);
+      if (!found) throw fail(400, 'BattleTag ditulis Nama#1234.');
+      return { id: `${found[1]}-${found[2]}`, role: oneOf(i.role, owRoles, 'Peran'), platform: oneOf(i.platform, owPlatforms, 'Platform') };
+    },
+    async load({ id, role, platform }) {
+      const p = await cached(`ow:${id}`, 55000, () =>
+        request(owGate, `https://overfast-api.tekrop.fr/players/${encodeURIComponent(id)}/summary`, { headers: { 'User-Agent': userAgent } }));
+      const r = p.competitive?.[platform]?.[role];
+      return {
+        name: p.username || id.split('-')[0], rank: r ? `${cap(r.division)} ${r.tier}` : 'Belum ada rank',
+        info: p.competitive ? `Peran: ${cap(role)}` : 'Profil karier harus publik',
+      };
+    },
+  };
+
+  // ---------- Brawlhalla (API resmi) ----------
+  const bhGate = gate(5000); // 180 request per 15 menit
+  const brawlhalla = {
+    label: 'Brawlhalla',
+    locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
+    every: 60000,
+    credit: 'Data dari Brawlhalla API',
+    enabled: !!keys.brawlhalla,
+    fields: [{ name: 'brawlhallaId', label: 'Brawlhalla ID (lihat profil di game)' }],
+    async connect(i) {
+      const id = clean(i.brawlhallaId);
+      if (!/^\d{1,12}$/.test(id)) throw fail(400, 'Brawlhalla ID harus angka.');
+      return { id };
+    },
+    async load({ id }) {
+      const url = `https://api.brawlhalla.com/v1/player/stats?${new URLSearchParams({ brawlhalla_id: id, mode: 'ranked_1v1', api_key: keys.brawlhalla })}`;
+      const p = await cached(`bh:${id}`, 55000, () => request(bhGate, url));
+      return {
+        name: p.name, rank: p.tier ? `${p.tier} (${p.rating})` : 'Belum ada rank',
+        wins: p.wins ?? '', losses: p.games >= p.wins ? p.games - p.wins : '',
+        info: p.peak_rating ? `Tertinggi: ${p.peak_rating}` : '',
+      };
+    },
+  };
+
+  // ---------- Deadlock (deadlock-api.com, komunitas) ----------
+  const dlGate = gate(500);
+  const dlGet = (route) => request(dlGate, `https://api.deadlock-api.com/v1${route}`, { headers: { 'User-Agent': userAgent } });
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+  const deadlock = {
+    label: 'Deadlock',
+    locks: ['game', 'name', 'rank', 'info'],
+    every: 60000,
+    credit: 'Data dari deadlock-api.com',
+    enabled: true,
+    fields: [{ name: 'steam', label: 'Friend ID Steam atau link profil /profiles/…' }],
+    async connect(i) { return { id: steamAccount(i.steam) }; },
+    async load({ id }) {
+      const r = await cached(`dl:${id}`, 55000, () => dlGet(`/players/${id}/rank`));
+      // Nama tingkat diambil dari sumbernya karena bisa berubah tiap musim.
+      const ranks = await cached('dl:ranks', DAY, () => dlGet('/assets/ranks'));
+      let name = `Pemain ${id}`;
+      try { name = (await cached(`dls:${id}`, DAY, () => dlGet(`/players/steam?account_ids=${id}`)))[0]?.personaname || name; }
+      catch { /* nama Steam opsional */ }
+      const tier = r.badge ? ranks.find((x) => x.tier === r.rank)?.name : '';
+      return { name, rank: tier ? `${tier} ${ROMAN[r.subrank] || ''}`.trim() : 'Belum ada rank', info: '' };
+    },
+  };
+
+  // Riot ID ditulis Nama#TAG.
+  const riotId = (value) => {
+    const found = clean(value).match(/^([^#/?]{3,16})#([^#/?.]{2,5})$/);
+    if (!found) throw fail(400, 'Riot ID ditulis Nama#TAG, contoh: Pemain#SEA.');
+    return { name: found[1].trim(), tag: found[2] };
+  };
+  const RIOT_ID = { name: 'riotId', label: 'Riot ID (Nama#TAG)' };
+
+  // ---------- Valorant (HenrikDev, tidak resmi) ----------
+  const valGate = gate(2100); // kunci Basic: 30 request per menit
+  const valRegions = ['ap', 'kr', 'eu', 'na', 'latam', 'br'];
+  const valPlatforms = ['pc', 'console'];
+  const act = (s) => Number(String(s.season?.short).replace(/\D/g, '')) || 0; // e10a2 -> 102
+  const valorant = {
+    label: 'Valorant',
+    locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
+    every: 60000,
+    credit: 'Tidak resmi dan tidak didukung Riot Games',
+    enabled: !!keys.valorant,
+    fields: [RIOT_ID, { name: 'region', label: 'Wilayah (ap = Asia Pasifik)', options: valRegions }, { name: 'platform', label: 'Platform', options: valPlatforms }],
+    async connect(i) {
+      return { ...riotId(i.riotId), region: oneOf(i.region, valRegions, 'Wilayah'), platform: oneOf(i.platform, valPlatforms, 'Platform') };
+    },
+    async load({ name, tag, region, platform }) {
+      const route = `${region}/${platform}/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`;
+      const { data } = await cached(`v:${route}`, 55000, () =>
+        request(valGate, `https://api.henrikdev.xyz/valorant/v3/mmr/${route}`, { headers: { Authorization: keys.valorant } }));
+      const season = [...(data.seasonal || [])].sort((a, b) => act(b) - act(a))[0];
+      const tier = data.current?.tier;
+      return {
+        name: data.account?.name || name,
+        rank: tier?.id ? `${tier.name} (${data.current.rr} RR)` : 'Belum ada rank',
+        wins: season?.wins ?? '', losses: season ? season.games - season.wins : '',
+        info: data.peak?.tier?.name ? `Tertinggi: ${data.peak.tier.name}` : '',
+      };
+    },
+  };
+
+  // ---------- League of Legends dan TFT (API resmi Riot) ----------
+  // Riot memberi satu kunci per game, dan PUUID hanya berlaku untuk kunci yang mengambilnya.
+  const riotPlatforms = ['sg2', 'tw2', 'vn2', 'jp1', 'kr', 'oc1', 'na1', 'br1', 'la1', 'la2', 'euw1', 'eun1', 'tr1', 'ru', 'me1'];
+  const riotGate = gate(1300); // kunci pribadi: 100 request per 2 menit
+  const riot = (label, key, route, queues, note) => {
+    const get = (host, path) => request(riotGate, `https://${host}.api.riotgames.com${path}`, { headers: { 'X-Riot-Token': key } });
+    return {
+      label,
+      locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
+      every: 60000,
+      credit: 'Tidak didukung oleh Riot Games',
+      enabled: !!key,
+      fields: [RIOT_ID, { name: 'platform', label: 'Server (sg2 = Asia Tenggara)', options: riotPlatforms }],
+      async connect(i) {
+        const { name, tag } = riotId(i.riotId);
+        const platform = oneOf(i.platform, riotPlatforms, 'Server');
+        // Data akun bisa dicari dari wilayah mana pun.
+        const found = await get('asia', `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
+        return { platform, puuid: found.puuid, name: found.gameName || name };
+      },
+      async load({ platform, puuid, name }) {
+        const entries = await cached(`${route}:${platform}:${puuid}`, 55000, () => get(platform, `/${route}/${encodeURIComponent(puuid)}`));
+        const e = queues.map((q) => entries.find((x) => x.queueType === q)).find(Boolean);
+        if (!e) return { name, rank: 'Belum ada rank', wins: '', losses: '', info: '' };
+        const top = ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(e.tier);
+        return {
+          name, rank: `${e.tier[0]}${e.tier.slice(1).toLowerCase()}${top ? '' : ' ' + e.rank} (${e.leaguePoints} LP)`,
+          wins: e.wins, losses: e.losses, info: note(e),
+        };
+      },
+    };
+  };
+
   return {
     ml,
     pubg,
     dota,
     faceit,
+    chess,
+    lichess,
+    valorant,
+    apex,
+    overwatch,
+    brawlhalla,
+    deadlock,
+    lol: riot('League of Legends', keys.lol, 'lol/league/v4/entries/by-puuid', ['RANKED_SOLO_5x5', 'RANKED_FLEX_SR'],
+      (e) => (e.queueType === 'RANKED_FLEX_SR' ? 'Ranked Flex' : 'Ranked Solo/Duo')),
+    tft: riot('Teamfight Tactics', keys.tft, 'tft/league/v1/by-puuid', ['RANKED_TFT'], () => 'Menang = peringkat 1'),
+    clashofclans: supercell('Clash of Clans', 'api.clashofclans.com', keys.clashofclans, ['wins'], (p) => ({
+      rank: p.leagueTier?.name || p.league?.name || `${p.trophies} Piala`, wins: p.attackWins,
+      info: `Town Hall ${p.townHallLevel} · Piala ${p.trophies} · Terbaik ${p.bestTrophies}`,
+    })),
     clashroyale: supercell('Clash Royale', 'api.clashroyale.com', keys.clashroyale, ['wins', 'losses'], (p) => ({
       rank: p.arena?.name || `${p.trophies} Piala`, wins: p.wins, losses: p.losses, info: `Piala ${p.trophies} · Terbaik ${p.bestTrophies}`,
     })),

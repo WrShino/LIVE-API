@@ -40,7 +40,8 @@ function loadConfig(env = process.env) {
       heroes: httpsOnly(env, 'ML_HEROES_URL'), nick: httpsOnly(env, 'ML_NICK_URL'),
       actId: env.ML_ACTID, appId: env.ML_APPID,
     },
-    keys: { pubg: env.PUBG_API_KEY, faceit: env.FACEIT_API_KEY, clashroyale: env.CLASHROYALE_API_KEY, brawlstars: env.BRAWLSTARS_API_KEY },
+    keys: { pubg: env.PUBG_API_KEY, faceit: env.FACEIT_API_KEY, clashroyale: env.CLASHROYALE_API_KEY, brawlstars: env.BRAWLSTARS_API_KEY,
+      clashofclans: env.CLASHOFCLANS_API_KEY, valorant: env.VALORANT_API_KEY, lol: env.RIOT_LOL_API_KEY, tft: env.RIOT_TFT_API_KEY, apex: env.APEX_API_KEY, brawlhalla: env.BRAWLHALLA_API_KEY },
     oauth: {
       google: { id: env.GOOGLE_CLIENT_ID, secret: env.GOOGLE_CLIENT_SECRET },
       discord: { id: env.DISCORD_CLIENT_ID, secret: env.DISCORD_CLIENT_SECRET },

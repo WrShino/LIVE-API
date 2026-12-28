@@ -220,7 +220,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     const blank = Object.fromEntries(AUTO.map((k) => [k, '']));
     const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '' };
     await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
-      [JSON.stringify(source), JSON.stringify({ ...blank, ...changes }), row.id]);
+      [JSON.stringify(source), JSON.stringify({ ...blank, nameAs: '', hidden: '', ...changes }), row.id]);
     const next = await byId(row.id);
     publish(row.id, { ...EMPTY, ...next.data });
     return view(next);

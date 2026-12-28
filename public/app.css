@@ -54,6 +54,7 @@ button:hover, .btn:hover { filter: brightness(1.1); }
 .danger { background: var(--sheet); color: #a81f15; border-color: #a81f15; }
 :focus-visible { outline: 3px solid #e8a000; outline-offset: 2px; }
 .connected { border-left: 4px solid var(--tally); background: #f4f5f7; padding: 12px 16px; margin-bottom: 24px; }
+.connected button { margin: 0 6px 6px 0; }
 .connected p { margin: 0 0 8px; } .connected p:last-child { margin: 8px 0 0; }
 .steps { padding-left: 20px; margin: 0 0 22px; max-width: 56ch; }
 .steps li { margin-bottom: 6px; }
@@ -106,14 +107,28 @@ footer .brand { color: #fff; } footer a { color: #fff; } footer p { margin: 4px 
 @media (max-width: 860px) {
   .stage { grid-template-columns: minmax(0,1fr); padding: 14px 14px 100px; gap: 16px; }
   aside { position: static; order: -1; }
-  iframe { height: 300px; }
+  iframe { height: 220px; }
+  .top { gap: 10px; }
+  .overlaypick { order: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .overlaypick label, .overlaypick select { grid-column: 1 / -1; width: 100%; min-width: 0; }
+  .actions > button { flex: 1 1 auto; }
   main { padding: 20px; min-height: 0; }
   .top, .tabs { padding-left: 14px; padding-right: 14px; }
 }
 
 #theme span { min-width: 86px; text-align: center; }
 #theme input:checked + span { outline: 3px solid var(--action); }
-#custom label { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+.check, .swatches label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--action); }
+.check { margin-bottom: 14px; }
+#custom { margin-top: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 3px; }
+#custom legend { float: left; width: 100%; margin-bottom: 12px; }
+.swatches, .checks { clear: both; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.swatches label { padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 3px; }
+input[type=color] { width: 40px; height: 32px; margin: 0; padding: 2px; cursor: pointer; }
+.checks { column-gap: 22px; row-gap: 10px; } .checks .check { margin: 0; }
+#custom .fields { margin: 0; }
+input[type=range] { padding: 0; border: 0; accent-color: var(--action); }
 
 dialog { width: min(92%, 440px); padding: 24px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); background: var(--sheet); }
 dialog::backdrop { background: rgb(20 23 31 / .6); }

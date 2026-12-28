@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=5">
+<link rel="stylesheet" href="/app.css?v=7">
 <link rel="icon" href="data:,">
 
 <section id="login" hidden>
@@ -44,7 +44,7 @@
       <div><h3>Saran lawan</h3><p>Daftar pendek berisi hero atau item penangkal di bawah kartu rank.</p></div>
       <div><h3>30 tema kartu</h3><p>Pilih tema siap pakai atau buat sendiri. Pergantian gaya langsung terlihat di OBS.</p></div>
     </div>
-    <p class="games"><b>Otomatis:</b> Mobile Legends, Dota 2, PUBG (PC/Konsol), CS2 (FACEIT), Clash Royale, dan Brawl Stars, tergantung pengaturan server. Game lain bisa diisi manual.</p>
+    <p class="games"><b>Otomatis:</b> Mobile Legends, Dota 2, PUBG (PC/Konsol), CS2 (FACEIT), Valorant, League of Legends, TFT, Apex Legends, Overwatch, Brawlhalla, Deadlock, Chess.com, Lichess, Clash of Clans, Clash Royale, dan Brawl Stars, tergantung pengaturan server. Game lain bisa diisi manual.</p>
   </div></div>
 
   <div class="band alt" id="cara-kerja"><div class="wrap">
@@ -142,6 +142,7 @@
             <label>Game <input name="game" list="games" maxlength="80"></label>
             <label>Nama <input name="name" maxlength="80"></label>
           </div>
+          <label class="check"><input type="checkbox" name="hideName"> Sembunyikan nama di layar</label>
           <datalist id="games"><option>Mobile Legends</option><option>Honor of Kings</option><option>Free Fire</option><option>PUBG Mobile</option><option>Valorant</option><option>Roblox</option></datalist>
           <div class="fields">
             <label>Rank <input name="rank" maxlength="80" placeholder="Contoh: Mythical Honor"></label>
@@ -182,9 +183,20 @@
           <div id="theme" class="choices"></div>
         </fieldset>
         <fieldset id="custom"><legend>Tema sendiri</legend>
-          <p><label>Latar <input type="color" name="bg" value="#161a24"></label> <label>Teks <input type="color" name="fg" value="#ffffff"></label> <label>Aksen <input type="color" name="accent" value="#c58cff"></label></p>
-          <p><label><input type="checkbox" name="rankColor" checked> Aksen ikuti warna rank</label> <label><input type="checkbox" name="bar" checked> Garis kiri</label> <label><input type="checkbox" name="icon"> Ikon rank</label></p>
-          <p><label>Kepekatan latar <input type="range" name="opacity" min="0" max="100" value="100"></label> <label>Sudut bulat <input type="range" name="radius" min="0" max="30" value="0"></label></p>
+          <div class="swatches">
+            <label><input type="color" name="bg" value="#161a24"> Latar</label>
+            <label><input type="color" name="fg" value="#ffffff"> Teks</label>
+            <label><input type="color" name="accent" value="#c58cff"> Aksen</label>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" name="rankColor" checked> Aksen ikuti warna rank</label>
+            <label class="check"><input type="checkbox" name="bar" checked> Garis kiri</label>
+            <label class="check"><input type="checkbox" name="icon"> Ikon rank</label>
+          </div>
+          <div class="fields two">
+            <label>Kepekatan latar <input type="range" name="opacity" min="0" max="100" value="100"></label>
+            <label>Sudut bulat <input type="range" name="radius" min="0" max="30" value="0"></label>
+          </div>
         </fieldset>
       </section>
 
@@ -231,4 +243,4 @@
 </dialog>
 <div id="msg" role="status"></div>
 <script src="/themes.js?v=5"></script>
-<script src="/app.js?v=8"></script>
+<script src="/app.js?v=9"></script>
