@@ -166,11 +166,13 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   timer.unref();
   app.addHook('onClose', async () => clearInterval(timer));
 
-  const codes = new Map(); // batas kirim kode: 3 per jam, per pengguna dan per akun game
-  function allowCode(...who) {
-    const now = Date.now();
+  const codes = new Map(); // batas kirim kode: 3 per jam per pengguna dan per akun game, jeda 1 menit per akun game
+  function allowCode(user, account) {
+    const now = Date.now(), who = [user, account];
     const recent = who.map((k) => (codes.get(k) || []).filter((t) => now - t < 3600000));
     if (recent.some((list) => list.length >= 3)) throw fail(429, 'Kode sudah dikirim 3 kali dalam satu jam. Coba lagi nanti.');
+    const wait = Math.ceil(((recent[1].at(-1) || 0) + 60000 - now) / 1000);
+    if (wait > 0) throw fail(429, `Tunggu ${wait} detik sebelum mengirim kode lagi ke ID dan Server ini.`);
     who.forEach((k, i) => codes.set(k, [...recent[i], now]));
   }
   const usable = (type) => {
