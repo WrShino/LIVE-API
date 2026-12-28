@@ -47,6 +47,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   for (const page of ['otomatis', 'manual', 'saran', 'tampilan', 'obs', 'akun']) {
     app.get(`/${page}`, (req, reply) => reply.sendFile('index.html'));
   }
+  for (const page of ['ketentuan', 'privasi']) app.get(`/${page}`, (req, reply) => reply.sendFile(`${page}.html`));
 
   async function userOf(req) {
     const sid = req.cookies.sid;
