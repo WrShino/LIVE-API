@@ -47,7 +47,12 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   for (const page of ['otomatis', 'manual', 'saran', 'tampilan', 'obs', 'akun']) {
     app.get(`/${page}`, (req, reply) => reply.sendFile('index.html'));
   }
-  for (const page of ['ketentuan', 'privasi']) app.get(`/${page}`, (req, reply) => reply.sendFile(`${page}.html`));
+  // Di luar public/ supaya templat mentahnya tidak ikut disajikan. Kontak dari CONTACT di .env.
+  const contact = String(config.contact || 'Pengelola belum mengisi kontak.').replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+  for (const page of ['ketentuan', 'privasi']) {
+    const html = require('fs').readFileSync(path.join(__dirname, 'pages', `${page}.html`), 'utf8').replace('{{CONTACT}}', () => contact);
+    app.get(`/${page}`, (req, reply) => reply.type('text/html; charset=utf-8').send(html));
+  }
 
   async function userOf(req) {
     const sid = req.cookies.sid;

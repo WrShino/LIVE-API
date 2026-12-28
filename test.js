@@ -61,7 +61,7 @@ const fromHarUrl = (url) => require('./scripts/ml-har').fromHar({ log: { entries
 
 const base = 'http://app.test';
 const config = {
-  baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
+  contact: 'halo@app.test', baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
   oauth: { google: { id: 'gid', secret: 's' }, discord: {} },
   keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k' },
   mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats' },
@@ -124,7 +124,7 @@ async function login(app, id) {
 
   assert.strictEqual((await app.inject('/api/v1/me')).statusCode, 401);
   assert.strictEqual((await app.inject('/auth-dev')).statusCode, 404);
-  for (const page of ['/ketentuan', '/privasi']) assert((await app.inject(page)).body.includes('<h1>'), page);
+  for (const page of ['/ketentuan', '/privasi']) assert((await app.inject(page)).body.includes('<p>halo@app.test</p>'), page);
   assert.strictEqual((await app.inject('/auth/google/callback?code=c&state=palsu')).headers.location, '/?gagal=1');
 
   const a = await login(app, 'u1');
