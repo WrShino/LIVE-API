@@ -156,16 +156,17 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
         const every = providers[type]?.every;
         // Setelah gagal, tunggu minimal 1 menit supaya sumber data tidak dibanjiri.
         if (!every || now - checkedAt < (error ? Math.max(every, 60000) : every)) continue;
-        due.set(type, [...(due.get(type) || []), row]);
+        const queue = `${type}:${row.source.lane || ''}`; // key milik sendiri = antrean sendiri
+        due.set(queue, [...(due.get(queue) || []), row]);
       }
-      await Promise.all([...due].map(async ([type, rows]) => {
-        if (busy.has(type)) return;
-        busy.add(type);
+      await Promise.all([...due].map(async ([queue, rows]) => {
+        if (busy.has(queue)) return;
+        busy.add(queue);
         try {
           // Yang paling lama belum dicek didahulukan.
           for (const row of rows.sort((x, y) => x.source.checkedAt - y.source.checkedAt)) await refresh(row);
         } finally {
-          busy.delete(type);
+          busy.delete(queue);
         }
       }));
     } catch (e) {
@@ -220,7 +221,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     const params = await provider.connect(input);
     const changes = card(provider, await provider.load(params)); // gagal di sini = tidak ada yang tersimpan
     const blank = Object.fromEntries(AUTO.map((k) => [k, '']));
-    const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '' };
+    const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '', lane: provider.lane?.(params) || '' };
     await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
       [JSON.stringify(source), JSON.stringify({ ...blank, nameAs: '', hidden: '', ...changes }), row.id]);
     const next = await byId(row.id);
