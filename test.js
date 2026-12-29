@@ -272,7 +272,7 @@ async function login(app, id) {
   config.premiumIds = [account.id];
   const saved = (await patchLayout(layout)).json().data.layout;
   assert.deepStrictEqual([saved.w, saved.bg, saved.items.length, saved.items[0].color, saved.items[0].font, saved.items[1].t, saved.items[1].text.length],
-    [800, '#161a24', 40, '', 'barlow', 'text', 80]);
+    [800, '#232838', 40, '', 'barlow', 'text', 80]);
   const screen = async () => {
     const abort = new AbortController();
     const { url } = (await app.inject({ url: '/api/v1/overlays', cookies: a })).json().find((o) => o.id === mine.id); // alamat bisa sudah diganti

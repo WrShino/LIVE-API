@@ -6,5 +6,5 @@
 .layout .t-bar i { display: block; height: 100%; }
 .layout .t-icon img { width: 100%; height: 100%; object-fit: contain; }
 .layout .t-form b { display: inline-block; width: 1.7em; height: 1.7em; margin-right: 4px; border-radius: 2px; line-height: 1.7em; text-align: center; color: #fff; text-shadow: none; }
-.layout .t-form b.M { background: #1f9d57; }
-.layout .t-form b.K { background: #d93a50; }
+.layout .t-form b.M { background: #3a9a73; }
+.layout .t-form b.K { background: #c75d70; }

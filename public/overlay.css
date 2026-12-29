@@ -43,3 +43,28 @@ ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
 #streak { font-weight: 700; }
 #spark { display: block; width: 100%; height: 24px; margin-top: 4px; }
 #sparkline { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+/* Isi kartu: kepala berwarna rank, tiap data dalam blok lembut. Baris rgba jadi cadangan OBS lama tanpa color-mix. */
+#box { --soft: rgba(128,128,128,.14); --soft: color-mix(in srgb, var(--fg) 7%, transparent); --tint: rgba(128,128,128,.2); --tint: color-mix(in srgb, var(--c) 20%, transparent); border-left-width: 5px; }
+.head { align-items: center; margin: -16px -20px 12px; padding: 10px 20px; background: var(--tint); }
+#game { font-size: 14px; font-weight: 600; opacity: .8; }
+.main { margin: 0 0 4px; }
+#rank { color: var(--c); color: color-mix(in srgb, var(--c) 85%, var(--fg)); }
+#box.light #rank { color: color-mix(in srgb, var(--c) 55%, var(--fg)); }
+#starline { font-size: 19px; }
+progress, progress::-webkit-progress-bar, progress::-webkit-progress-value { height: 9px; border-radius: 9px; }
+progress { overflow: hidden; }
+#session { padding: 9px 12px; border-radius: 10px; background: var(--soft); }
+.wl { gap: 8px; }
+.wl > div { flex: 1; padding: 6px 12px; border-radius: 10px; text-align: center; }
+#winbox { background: rgba(74,180,130,.16); } #losebox { background: rgba(224,108,125,.16); }
+#winbox b { color: #4cb98a; } #losebox b { color: #df7283; }
+#box.light #winbox b { color: #23805a; } #box.light #losebox b { color: #b34256; }
+.chips { gap: 6px; }
+.chips div { padding: 3px 10px; border-radius: 8px; background: var(--soft); font-size: 15px; }
+#counterTitle { padding-top: 8px; border-top: 2px solid var(--tint); }
+.M { background: #3a9a73; } .K { background: #c75d70; }
+#form i { border-radius: 6px; }
+/* Polos / latar tembus: tanpa blok, supaya tidak mengotori video. */
+#box.clear { --soft: transparent; --tint: transparent; }
+#box.clear #winbox, #box.clear #losebox { background: none; }
