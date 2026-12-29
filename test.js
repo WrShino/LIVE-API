@@ -70,7 +70,7 @@ const config = {
   mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats' },
 };
 let who = 'u1';
-let mlLevel = 113, mlDown = false;
+let mlLevel = 113, mlDown = false, statsDown = false;
 const fakeFetch = async (url, opts) => {
   const ok = (data) => Response.json(data);
   const ml = (data) => ok({ code: 0, data });
@@ -80,7 +80,7 @@ const fakeFetch = async (url, opts) => {
   if (url.includes('/sendVc')) return ml({});
   if (url.includes('m.test/login')) return ml({ jwt: 'token-rahasia' });
   if (url.includes('m.test/info')) return ml({ name: 'Sari ML', rank_level: mlLevel, history_rank_level: 170 });
-  if (url.includes('m.test/stats')) return ml({ wc: 188, tc: 279 });
+  if (url.includes('m.test/stats')) return statsDown ? ml({}) : ml({ wc: 188, tc: 279 });
   if (url.endsWith('/wl')) return ok({ win: 10, lose: 4 });
   if (url.includes('opendota')) return ok({ profile: { personaname: 'Dendi' }, rank_tier: 53 });
   if (url.includes('playerNames')) return ok({ data: [{ id: 'a1', attributes: { name: 'Budi' } }] });
@@ -228,6 +228,24 @@ async function login(app, id) {
   assert(/menolak/.test((await rankNow()).source.error));
   assert.strictEqual((await req('PUT', src, a, { type: 'ml', roleId: 1, zoneId: 2, vc: 1 })).statusCode, 400, 'bukan 401');
   mlDown = false;
+
+  // Riwayat tidak tersedia: menang/kalah dihitung dari naik-turunnya bintang.
+  statsDown = true;
+  mlLevel = 113;
+  let later = 20;
+  const counted = async () => { await app.refreshDue(Date.now() + (later += 2) * 60000); const d = (await rankNow()).data; return [d.wins, d.losses, d.form]; };
+  await counted(); // samakan level dulu
+  await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { wins: '188', losses: '91' });
+  await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { sessWin: '', sessLose: '', streak: '', trail: '', form: '' });
+  assert.deepStrictEqual(await counted(), ['188', '91', '']); // level tetap, angka tidak berubah
+  mlLevel = 115; // bonus dua bintang tetap satu match
+  assert.deepStrictEqual(await counted(), ['189', '91', 'M']);
+  mlLevel = 114;
+  assert.deepStrictEqual(await counted(), ['189', '92', 'MK']);
+  const sess = (await rankNow()).data;
+  assert.deepStrictEqual([sess.sessWin, sess.sessLose, sess.streak, sess.trail], ['1', '1', '0', '0,2,1']);
+  statsDown = false;
+  assert.deepStrictEqual((await counted()).slice(0, 2), ['188', '91']); // angka dari sumber menang atas hitungan
   await live.body.cancel();
 
   const dota = await link({ type: 'dota', steam: 'https://steamcommunity.com/profiles/76561197960265729/' });

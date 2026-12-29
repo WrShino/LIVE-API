@@ -32,3 +32,24 @@ ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
 #banner { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 700 64px 'Barlow Condensed', sans-serif; color: #fff; }
 #stage #banner { z-index: 2; }
 #stage > #banner { position: absolute; inset: 0; }
+
+/* Kartu modern. Baris background polos di atas tetap jadi cadangan untuk OBS lama tanpa color-mix. */
+#box { overflow: hidden; border-left: 0; padding: 16px 20px; background: linear-gradient(145deg, color-mix(in srgb, var(--c) 24%, var(--bg)), var(--bg) 58%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 18%, transparent); }
+#box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, transparent, var(--c), transparent); }
+#box.nobar::before { display: none; }
+#box.clear { background: var(--bg); box-shadow: none; }
+#box.clear::before { display: none; }
+#icon { width: 76px; height: 76px; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 70%, transparent)); }
+progress, progress::-webkit-progress-bar { border-radius: 9px; }
+progress::-webkit-progress-value { border-radius: 9px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent), var(--c)); }
+.wl { gap: 10px; }
+.wl > div { flex: 1; padding: 4px 10px; border-radius: 10px; text-align: center; background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.wl b { font: 700 22px 'Barlow Condensed', sans-serif; }
+#winbox b { color: #4fd97b; } #losebox b { color: #ff5d73; }
+#goal { margin-bottom: 8px; font-size: 15px; }
+#goal:empty { display: none; }
+#session { margin-bottom: 8px; padding: 8px 10px; border-radius: 12px; font-size: 14px; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+#session > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+#streak { font-weight: 700; color: #ffb02e; }
+#spark { display: block; width: 100%; height: 24px; margin-top: 4px; }
+#sparkline { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; }
