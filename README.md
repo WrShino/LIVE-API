@@ -86,3 +86,7 @@ Pengguna harus sudah masuk di website dengan Discord. Data `/rank` adalah data t
 - Redis dan worker terpisah: batas request dan penyegaran ada di satu proses, jadi jalankan satu server aplikasi saja.
 - Halaman admin, pencatatan audit, pemantauan, syarat layanan dan kebijakan privasi.
   Semua ini perlu sebelum dibuka untuk umum.
+
+## Premium
+
+Akun premium bisa menyusun bentuk overlay sendiri (menu Tampilan). Pembayaran diurus manual: pembeli mengirim ID akun dari menu Akun, lalu tambahkan ke `PREMIUM_USER_IDS` di `.env` dan jalankan ulang.

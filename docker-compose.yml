@@ -33,6 +33,7 @@ services:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET}
       DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY}
+      PREMIUM_USER_IDS: ${PREMIUM_USER_IDS}
     depends_on:
       db:
         condition: service_healthy

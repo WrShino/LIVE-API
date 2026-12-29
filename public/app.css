@@ -136,3 +136,16 @@ dialog::backdrop { background: rgb(20 23 31 / .6); }
 dialog .actions { justify-content: flex-end; }
 button:disabled { opacity: .5; cursor: default; }
 input:disabled { background: var(--floor); color: var(--muted); cursor: not-allowed; }
+
+#editor { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+#editor h2 small { font: 600 13px Barlow, sans-serif; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; vertical-align: middle; }
+.canvaswrap { padding: 10px; margin-bottom: 14px; background: var(--studio); overflow: auto; }
+#canvas { margin: 0 auto; touch-action: none; user-select: none; outline: 1px dashed #8b93a7; overflow: visible; }
+#canvas .el { cursor: move; min-height: 8px; }
+#canvas .el img { pointer-events: none; }
+#canvas .el.sel { outline: 2px solid #e8a000; }
+#canvas .grip { position: absolute; width: 16px; height: 16px; background: #e8a000; cursor: nwse-resize; z-index: 3; }
+.edadd { margin: 0; align-items: end; }
+#item, #canvasprops { padding: 14px; border: 1px solid var(--line); border-radius: 3px; }
+#item legend, #canvasprops legend { float: left; width: 100%; margin-bottom: 12px; }
+#item legend + *, #canvasprops legend + * { clear: both; }

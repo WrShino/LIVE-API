@@ -1,5 +1,6 @@
 const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'form', 'last', 'today', 'lastAt', 'nameAs', 'hideName', 'hidden'];
 const THEMES = [...require('../public/themes.js').map((t) => t[0]), 'custom'];
+const { cleanLayout } = require('../public/layout.js');
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (v, max, d) => (Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.round(+v))) : d);
 
@@ -26,6 +27,9 @@ function applyPatch(data, patch) {
   if (Array.isArray(patch.counters)) next.counters = patch.counters.slice(0, 8).map((v) => String(v).slice(0, 80));
   if (THEMES.includes(patch.theme)) next.theme = patch.theme;
   if (patch.style && typeof patch.style === 'object') next.style = cleanStyle(patch.style);
+  // null = kembali ke tema biasa.
+  if (patch.layout === null) next.layout = null;
+  else if (typeof patch.layout === 'object') next.layout = cleanLayout(patch.layout);
   return next;
 }
 

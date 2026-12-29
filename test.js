@@ -243,6 +243,30 @@ async function login(app, id) {
   assert.strictEqual((await link({ type: 'brawlstars', tag: '2PP' })).data.rank, '900 Piala');
   assert.strictEqual((await req('PUT', src, a, { type: 'clashroyale', tag: '../x' })).statusCode, 400);
   // batas 10 per menit di rute ini: sumber baru diuji langsung
+  // Susunan kustom: hanya untuk akun premium, semua nilai disaring.
+  const layout = { w: 9999, bg: 'url(x)', items: [{ t: 'rank', x: 5, color: 'red', font: '__proto__' }, { t: 'script' }, { t: '__proto__' }, ...Array(60).fill({ t: 'text', text: 'y'.repeat(200) })] };
+  const patchLayout = (value) => req('PATCH', `/api/v1/overlays/${mine.id}`, a, { layout: value });
+  const account = (await app.inject({ url: '/api/v1/me', cookies: a })).json();
+  assert.strictEqual(account.premium, false);
+  assert.strictEqual((await patchLayout(layout)).statusCode, 403);
+  config.premiumIds = [account.id];
+  const saved = (await patchLayout(layout)).json().data.layout;
+  assert.deepStrictEqual([saved.w, saved.bg, saved.items.length, saved.items[0].color, saved.items[0].font, saved.items[1].t, saved.items[1].text.length],
+    [800, '#161a24', 40, '', 'barlow', 'text', 80]);
+  const screen = async () => {
+    const abort = new AbortController();
+    const { url } = (await app.inject({ url: '/api/v1/overlays', cookies: a })).json().find((o) => o.id === mine.id); // alamat bisa sudah diganti
+    const res = await globalThis.fetch(`http://127.0.0.1:${app.server.address().port}/o/${url.split('/o/')[1]}/events`, { signal: abort.signal });
+    let text = '';
+    for await (const chunk of res.body) { text += Buffer.from(chunk); if (text.includes('data: ')) break; }
+    abort.abort();
+    return JSON.parse(text.split('data: ')[1].split('\n')[0]);
+  };
+  assert.strictEqual((await screen()).layout.w, 800);
+  config.premiumIds = [];
+  assert.strictEqual((await screen()).layout, null, 'premium dicabut: tampilan biasa');
+  assert.strictEqual((await patchLayout(null)).statusCode, 200);
+
   const made = createProviders({ keys: config.keys, fetch: fakeFetch, userAgent: 'tes' });
   const run = async (type, input) => made[type].load(await made[type].connect(input));
   assert.strictEqual((await run('clashofclans', { tag: '#2PP' })).rank, 'Legend League');

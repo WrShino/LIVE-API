@@ -30,3 +30,5 @@ ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
 #today { margin-bottom: 6px; font-size: 15px; }
 #today:empty { display: none; }
 #banner { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 700 64px 'Barlow Condensed', sans-serif; color: #fff; }
+#stage #banner { z-index: 2; }
+#stage > #banner { position: absolute; inset: 0; }

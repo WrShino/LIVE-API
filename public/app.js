@@ -63,6 +63,7 @@ function show(overlay) {
   }
   showSource();
   showEmpty();
+  editorShow(overlay);
 }
 
 function showEmpty() {
@@ -270,6 +271,7 @@ run(async () => {
   const me = await api('/api/v1/me').catch((e) => { if (e.status !== 401) throw e; });
   if (!me) return showLogin();
   $('who').textContent = me.name;
+  editorAccount(me);
   providers = await api('/api/v1/providers');
   $('ptype').replaceChildren(...providers.map((p, i) => {
     const label = document.createElement('label');

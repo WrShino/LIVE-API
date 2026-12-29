@@ -2,6 +2,7 @@
 const COLORS = [[/immortal/i, '#ff5d73'], [/glory/i, '#ffb02e'], [/honor/i, '#c58cff'], [/mythic/i, '#e06bff'], [/legend|diamond|master/i, '#ffd54a'], [/epic|crown|platinum/i, '#4fd97b']];
 const $ = (id) => document.getElementById(id);
 
+let custom; // susunan kustom yang sedang dipakai
 let prev; // isi sebelumnya; kosong saat pertama dimuat, jadi tidak ada animasi
 
 // Bintang naik: hijau dan muncul +N. Turun: merah dan muncul -N.
@@ -45,7 +46,8 @@ function render(s) {
   if (prev && prev.name === s.name && +prev.lastAt && +s.lastAt > +prev.lastAt) showResult(s.form.endsWith('M'));
   $('icon').hidden = !s.rankIcon;
   if (s.rankIcon) $('icon').src = s.rankIcon;
-  applyTheme(s, (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1]);
+  const rankColor = (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1];
+  applyTheme(s, rankColor);
   const hasStars = s.stars !== '' && s.stars != null; // 0 bintang tetap ditampilkan
   $('stars').textContent = hasStars ? '★ ' + s.stars : '';
   $('starsMax').textContent = s.starsMax && '/ ' + s.starsMax;
@@ -58,6 +60,18 @@ function render(s) {
   $('counters').replaceChildren(...s.counters.map((c) => Object.assign(document.createElement('li'), { textContent: c })));
   $('card').hidden = !!s.hidden || !(s.name || s.rank);
   $('box').hidden = $('card').hidden && !s.counters.length;
+
+  // Susunan buatan sendiri menggantikan kartu biasa. Banner MENANG/KALAH ikut dipindah.
+  custom = s.layout;
+  $('stage').hidden = !custom || $('box').hidden;
+  const home = custom ? $('stage') : $('box');
+  if ($('banner').parentNode !== home) home.prepend($('banner'));
+  if (custom) {
+    drawLayout($('items'), custom, s, rankColor, $('card').hidden);
+    $('box').hidden = true;
+    prev = s;
+    return fit();
+  }
 
   // Ganti rank atau divisi: bintang mulai dari hitungan lain, jadi nama rank saja yang dianimasikan.
   if (prev && prev.name === s.name) {
@@ -72,8 +86,12 @@ function render(s) {
   fit();
 }
 
-// Kartu digambar selebar 400px lalu diperbesar/diperkecil mengikuti ukuran sumber Browser di OBS.
+// Kartu digambar selebar 400px (atau selebar susunan) lalu diskalakan mengikuti ukuran sumber Browser di OBS.
 function fit() {
+  if (custom) {
+    $('stage').style.zoom = Math.min(innerWidth / custom.w, innerHeight / custom.h);
+    return;
+  }
   const box = $('box');
   box.style.zoom = 1;
   if (box.offsetHeight) box.style.zoom = Math.min(innerWidth / 400, innerHeight / box.offsetHeight);
@@ -88,7 +106,7 @@ function connect() {
   source.onmessage = (e) => render(JSON.parse(e.data));
   source.onerror = () => {
     if (source.readyState !== EventSource.CLOSED) return;
-    $('box').hidden = true;
+    $('box').hidden = $('stage').hidden = true;
     setTimeout(connect, 15000);
   };
 }

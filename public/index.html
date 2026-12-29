@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=7">
+<link rel="stylesheet" href="/app.css?v=8">
+<link rel="stylesheet" href="/layout.css?v=1">
 <link rel="icon" href="data:,">
 
 <section id="login" hidden>
@@ -198,6 +199,60 @@
             <label>Sudut bulat <input type="range" name="radius" min="0" max="30" value="0"></label>
           </div>
         </fieldset>
+
+        <div id="editor">
+          <h2>Editor susunan <small>Premium</small></h2>
+          <div id="edlocked" hidden>
+            <p class="note">Susun sendiri letak, ukuran, warna, dan hiasan overlay. Untuk mengaktifkan premium, kirim ID akun ini ke pengelola.</p>
+            <label>ID akun <input id="accountid" readonly></label>
+          </div>
+          <div id="edopen" hidden>
+            <p class="note">Geser elemen di kanvas, tarik sudut kanan bawah untuk mengubah ukuran, atau pakai tombol panah. Selama susunan dipakai, gaya kartu di atas tidak berlaku.</p>
+            <div class="canvaswrap"><div id="canvas" class="layout"></div></div>
+            <div class="fields two">
+              <label>Elemen <select id="edpick"></select></label>
+              <div class="actions edadd"><button type="button" class="quiet" id="addtext">Tambah teks</button><button type="button" class="quiet" id="addbox">Tambah kotak</button></div>
+            </div>
+            <fieldset id="item"><legend>Elemen terpilih</legend>
+              <label class="check"><input type="checkbox" name="show"> Tampilkan</label>
+              <div class="fields" data-only="text"><label>Isi teks <input name="text" maxlength="80"></label></div>
+              <div class="fields two">
+                <label>Kiri <input type="number" name="x"></label>
+                <label>Atas <input type="number" name="y"></label>
+                <label>Lebar <input type="number" name="w"></label>
+                <label data-only="box bar icon">Tinggi <input type="number" name="h"></label>
+                <label>Ukuran huruf <input type="number" name="size" min="8" max="120"></label>
+                <label>Font <select name="font"></select></label>
+                <label>Rata <select name="align"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
+                <label>Warna <input type="color" name="color"></label>
+              </div>
+              <div class="checks">
+                <label class="check"><input type="checkbox" name="auto"> Warna otomatis</label>
+                <label class="check"><input type="checkbox" name="bold"> Tebal</label>
+              </div>
+              <div class="actions">
+                <button type="button" class="quiet" id="up">Ke depan</button>
+                <button type="button" class="quiet" id="down">Ke belakang</button>
+                <button type="button" class="danger" id="remitem">Hapus elemen</button>
+              </div>
+            </fieldset>
+            <fieldset id="canvasprops"><legend>Kanvas</legend>
+              <div class="fields two">
+                <label>Lebar <input type="number" name="w" min="100" max="800"></label>
+                <label>Tinggi <input type="number" name="h" min="40" max="800"></label>
+                <label>Warna latar <input type="color" name="bg"></label>
+                <label>Warna teks <input type="color" name="fg"></label>
+                <label>Kepekatan latar <input type="range" name="opacity" min="0" max="100"></label>
+                <label>Sudut bulat <input type="range" name="radius" min="0" max="100"></label>
+              </div>
+            </fieldset>
+            <div class="actions">
+              <button type="button" id="edsave">Simpan susunan</button>
+              <button type="button" class="quiet" id="edreset">Kembalikan awal</button>
+              <button type="button" class="quiet" id="edoff">Pakai gaya kartu biasa</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section data-page="/obs">
@@ -243,4 +298,6 @@
 </dialog>
 <div id="msg" role="status"></div>
 <script src="/themes.js?v=5"></script>
-<script src="/app.js?v=9"></script>
+<script src="/layout.js?v=1"></script>
+<script src="/editor.js?v=1"></script>
+<script src="/app.js?v=10"></script>
