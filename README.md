@@ -42,7 +42,7 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 | CS2 | FACEIT resmi | `FACEIT_API_KEY` |
 | Clash of Clans, Clash Royale, Brawl Stars | resmi Supercell | kunci masing-masing |
 | Chess.com | API publik | tidak perlu kunci |
-| Valorant | HenrikDev (tidak resmi) | `VALORANT_API_KEY` |
+| Valorant | HenrikDev (tidak resmi) | `VALORANT_API_KEY` (opsional; streamer bisa mengisi key sendiri) |
 | League of Legends, TFT | resmi Riot | `RIOT_LOL_API_KEY`, `RIOT_TFT_API_KEY` |
 | Lichess | API publik | tidak perlu kunci |
 | Apex Legends | apexlegendsstatus.com (tidak resmi) | `APEX_API_KEY` |

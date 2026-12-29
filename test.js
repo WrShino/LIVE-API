@@ -93,8 +93,10 @@ const fakeFetch = async (url, opts) => {
   if (url.includes('brawlstars')) return ok({ name: 'Bintang', trophies: 900, highestTrophies: 950, '3vs3Victories': 40 });
   if (url.includes('clashofclans')) return ok({ name: 'Kepala', townHallLevel: 15, trophies: 5000, bestTrophies: 5500, attackWins: 9, leagueTier: { name: 'Legend League' } });
   if (url.includes('chess.com')) return ok({ chess_blitz: { last: { rating: 1500 }, best: { rating: 1600 }, record: { win: 7, loss: 3, draw: 1 } } });
+  if (url.includes('henrikdev') && url.includes('/account/')) return ok({ data: { region: 'ap', platforms: ['PC'] } });
   if (url.includes('henrikdev')) return ok({ data: { account: { name: 'Jett' }, current: { tier: { id: 18, name: 'Diamond 1' }, rr: 40 }, peak: { tier: { name: 'Ascendant 1' } },
     seasonal: [{ season: { short: 'e9a3' }, wins: 1, games: 2 }, { season: { short: 'e10a1' }, wins: 12, games: 20 }] } });
+  if (url.includes('/region/by-game/')) return ok({ region: 'SG2' });
   if (url.includes('/by-riot-id/')) return ok({ puuid: 'pu1', gameName: 'Faker' });
   if (url.includes('/lol/league/')) return ok([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 30, wins: 11, losses: 9 }]);
   if (url.includes('/tft/league/')) return ok([]);
@@ -267,6 +269,19 @@ async function login(app, id) {
   assert.strictEqual((await screen()).layout, null, 'premium dicabut: tampilan biasa');
   assert.strictEqual((await patchLayout(null)).statusCode, 200);
 
+  // Valorant: key milik streamer dipakai, punya antrean sendiri; tanpa key pengelola wajib diisi.
+  const sentKeys = [];
+  const own = createProviders({ fetch: async (url, opts) => { sentKeys.push(opts.headers.Authorization); return fakeFetch(url, opts); } }).valorant;
+  const input = { riotId: 'Jett#123' }; // wilayah dan platform terbaca sendiri
+  assert.strictEqual(own.enabled, true);
+  await assert.rejects(own.connect(input), /belum diisi/);
+  await assert.rejects(own.connect({ ...input, apiKey: 'a b\r\nX: 1' }), /tidak valid/);
+  const mineKey = await own.connect({ ...input, apiKey: 'HDEV-milik-sendiri' });
+  assert.deepStrictEqual([mineKey.region, mineKey.platform], ['ap', 'pc']);
+  await own.load(mineKey);
+  assert.deepStrictEqual(sentKeys, ['HDEV-milik-sendiri', 'HDEV-milik-sendiri']);
+  assert(own.lane(mineKey) && own.lane({}) === '');
+
   const made = createProviders({ keys: config.keys, fetch: fakeFetch, userAgent: 'tes' });
   const run = async (type, input) => made[type].load(await made[type].connect(input));
   assert.strictEqual((await run('clashofclans', { tag: '#2PP' })).rank, 'Legend League');
@@ -278,6 +293,11 @@ async function login(app, id) {
   assert.strictEqual((await run('lichess', { username: 'magnus', mode: 'rapid' })).rank, '2100 Rapid');
   assert.strictEqual((await run('apex', { player: 'Wraith', platform: 'PC' })).rank, 'Diamond 2 (11000 RP)');
   assert.strictEqual((await run('overwatch', { battletag: 'Mercy#1234', role: 'support', platform: 'pc' })).rank, 'Platinum 3');
+  // Tanpa memilih apa pun: server, mode, peran, dan platform ditentukan sendiri.
+  assert.strictEqual((await made.lol.connect({ riotId: 'Faker#KR1' })).platform, 'sg2');
+  assert.strictEqual((await run('chess', { username: 'Hikaru' })).rank, '1500 Blitz');
+  assert.strictEqual((await run('lichess', { username: 'magnus', mode: 'auto' })).rank, '2100 Rapid');
+  assert.strictEqual((await run('overwatch', { battletag: 'Mercy#1234' })).rank, 'Platinum 3');
   await assert.rejects(made.overwatch.connect({ battletag: 'tanpa-angka', role: 'tank', platform: 'pc' }), /Nama#1234/);
   const bh = await run('brawlhalla', { brawlhallaId: '4697805' });
   assert.deepStrictEqual([bh.rank, bh.wins, bh.losses], ['Gold 4 (1600)', 40, 50]);

@@ -128,8 +128,13 @@ function showFields() {
     const label = document.createElement('label');
     const input = document.createElement(f.options ? 'select' : 'input');
     input.name = f.name;
-    if (f.options) input.replaceChildren(...f.options.map((o) => new Option(o, o)));
-    else { input.maxLength = 80; input.required = true; input.autocomplete = 'off'; }
+    if (f.options) input.replaceChildren(...f.options.map((o) => new Option(o === 'auto' ? 'Otomatis' : o, o)));
+    else {
+      input.maxLength = 80;
+      input.required = !f.optional;
+      input.type = f.secret ? 'password' : 'text';
+      input.autocomplete = f.secret ? 'new-password' : 'off';
+    }
     label.append(f.label, input);
     return label;
   }));

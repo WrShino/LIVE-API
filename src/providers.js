@@ -1,3 +1,4 @@
+const { createHash } = require('crypto');
 // Sumber rank otomatis. Tiap sumber: kolom yang diisi pengguna, lalu load() yang mengembalikan isi kartu.
 const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode, expose: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,6 +17,9 @@ const clean = (v) => String(v ?? '').trim().slice(0, 60);
 const need = (v, label) => { const s = clean(v); if (!s) throw fail(400, `${label} belum diisi.`); return s; };
 const oneOf = (v, list, label) => { if (!list.includes(v)) throw fail(400, `${label} tidak valid.`); return v; };
 
+// Mode dengan pertandingan terbanyak; kalau seri, urutan daftarnya.
+const mostPlayed = (modes, count) => modes.reduce((best, m) => (count(m) > count(best) ? m : best));
+
 function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) {
   const cache = new Map();
   // Jeda antar request per sumber, dipakai bersama semua pengguna. shortcut: hitungan per proses; pindah ke Redis kalau server ditambah.
@@ -31,13 +35,13 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   };
 
   // Kesalahan dari sumber data tidak boleh berkode 401: dasbor akan mengira sesi kita habis.
-  async function request(wait, url, opts = {}) {
+  async function request(wait, url, { denied, ...opts } = {}) {
     await wait();
     let res;
     try { res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) }); }
     catch { throw fail(502, 'Sumber data tidak bisa dihubungi.'); }
     if (res.status === 429) throw fail(429, 'Sumber data membatasi request. Coba lagi beberapa menit.');
-    if (res.status === 401 || res.status === 403) throw fail(400, 'Sumber data menolak akses. Hubungkan ulang; kalau tetap gagal, hubungi pengelola.');
+    if (res.status === 401 || res.status === 403) throw fail(400, denied || 'Sumber data menolak akses. Hubungkan ulang; kalau tetap gagal, hubungi pengelola.');
     if (res.status === 404) throw fail(404, 'Akun tidak ditemukan. Periksa ejaannya.');
     if (!res.ok) throw fail(502, `Sumber data menjawab ${res.status}.`);
     try { return await res.json(); } catch { throw fail(502, 'Jawaban sumber data rusak.'); }
@@ -357,15 +361,17 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     every: 60000,
     credit: 'Data dari Chess.com',
     enabled: true,
-    fields: [{ name: 'username', label: 'Username Chess.com' }, { name: 'mode', label: 'Mode', options: chessModes }],
+    fields: [{ name: 'username', label: 'Username Chess.com' }, { name: 'mode', label: 'Mode', options: ['auto', ...chessModes] }],
     async connect(i) {
       const username = need(i.username, 'Username');
       if (!/^[A-Za-z0-9_-]{2,30}$/.test(username)) throw fail(400, 'Username tidak valid.');
-      return { username, mode: oneOf(i.mode, chessModes, 'Mode') };
+      return { username, mode: oneOf(i.mode || 'auto', ['auto', ...chessModes], 'Mode') };
     },
     async load({ username, mode }) {
       const stats = await cached(`ch:${username.toLowerCase()}`, 55000, () =>
         request(chessGate, `https://api.chess.com/pub/player/${username.toLowerCase()}/stats`, { headers: { 'User-Agent': userAgent } }));
+      const played = (m) => { const r = stats[`chess_${m}`]?.record; return r ? r.win + r.loss + r.draw : 0; };
+      if (mode === 'auto') mode = mostPlayed(chessModes, played);
       const { last, best, record } = stats[`chess_${mode}`] || {};
       return {
         name: username, rank: last ? `${last.rating} ${mode[0].toUpperCase()}${mode.slice(1)}` : 'Belum ada rating',
@@ -386,15 +392,16 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     every: 60000,
     credit: 'Data dari Lichess',
     enabled: true,
-    fields: [{ name: 'username', label: 'Username Lichess' }, { name: 'mode', label: 'Mode', options: lichessModes }],
+    fields: [{ name: 'username', label: 'Username Lichess' }, { name: 'mode', label: 'Mode', options: ['auto', ...lichessModes] }],
     async connect(i) {
       const username = need(i.username, 'Username');
       if (!/^[A-Za-z0-9_-]{2,30}$/.test(username)) throw fail(400, 'Username tidak valid.');
-      return { username, mode: oneOf(i.mode, lichessModes, 'Mode') };
+      return { username, mode: oneOf(i.mode || 'auto', ['auto', ...lichessModes], 'Mode') };
     },
     async load({ username, mode }) {
       const p = await cached(`li:${username.toLowerCase()}`, 55000, () =>
         request(lichessGate, `https://lichess.org/api/user/${username}`, { headers: { 'User-Agent': userAgent } }));
+      if (mode === 'auto') mode = mostPlayed(lichessModes, (m) => p.perfs?.[m]?.games || 0);
       const perf = p.perfs?.[mode];
       return {
         name: p.username || username, rank: perf?.games ? `${perf.rating} ${cap(mode)}` : 'Belum ada rating',
@@ -432,25 +439,31 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const owGate = gate(1000);
   const owRoles = ['tank', 'damage', 'support', 'open'];
   const owPlatforms = ['pc', 'console'];
+  const owDivisions = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'grandmaster', 'champion', 'ultimate'];
   const overwatch = {
     label: 'Overwatch',
     locks: ['game', 'name', 'rank', 'info'],
     every: 60000,
     credit: 'Data dari OverFast, tidak didukung Blizzard',
     enabled: true,
-    fields: [{ name: 'battletag', label: 'BattleTag (Nama#1234)' }, { name: 'role', label: 'Peran', options: owRoles }, { name: 'platform', label: 'Platform', options: owPlatforms }],
+    fields: [{ name: 'battletag', label: 'BattleTag (Nama#1234)' }, { name: 'role', label: 'Peran', options: ['auto', ...owRoles] }, { name: 'platform', label: 'Platform', options: ['auto', ...owPlatforms] }],
     async connect(i) {
       const found = clean(i.battletag).match(/^([^#\-/?.\s]{2,16})#(\d{3,8})$/);
       if (!found) throw fail(400, 'BattleTag ditulis Nama#1234.');
-      return { id: `${found[1]}-${found[2]}`, role: oneOf(i.role, owRoles, 'Peran'), platform: oneOf(i.platform, owPlatforms, 'Platform') };
+      return { id: `${found[1]}-${found[2]}`, role: oneOf(i.role || 'auto', ['auto', ...owRoles], 'Peran'), platform: oneOf(i.platform || 'auto', ['auto', ...owPlatforms], 'Platform') };
     },
     async load({ id, role, platform }) {
       const p = await cached(`ow:${id}`, 55000, () =>
         request(owGate, `https://overfast-api.tekrop.fr/players/${encodeURIComponent(id)}/summary`, { headers: { 'User-Agent': userAgent } }));
-      const r = p.competitive?.[platform]?.[role];
+      // Divisi makin tinggi makin baik; di dalam divisi, angka 1 di atas 5.
+      const score = (x) => (x.r ? owDivisions.indexOf(x.r.division) * 10 - x.r.tier : -Infinity);
+      const best = (platform === 'auto' ? owPlatforms : [platform])
+        .flatMap((pf) => (role === 'auto' ? owRoles : [role]).map((ro) => ({ role: ro, r: p.competitive?.[pf]?.[ro] })))
+        .reduce((a, b) => (score(b) > score(a) ? b : a));
+      const { r } = best;
       return {
         name: p.username || id.split('-')[0], rank: r ? `${cap(r.division)} ${r.tier}` : 'Belum ada rank',
-        info: p.competitive ? `Peran: ${cap(role)}` : 'Profil karier harus publik',
+        info: !p.competitive ? 'Profil karier harus publik' : r || role !== 'auto' ? `Peran: ${cap(best.role)}` : '',
       };
     },
   };
@@ -513,24 +526,46 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const RIOT_ID = { name: 'riotId', label: 'Riot ID (Nama#TAG)' };
 
   // ---------- Valorant (HenrikDev, tidak resmi) ----------
-  const valGate = gate(2100); // kunci Basic: 30 request per menit
+  // Kuota HenrikDev berlaku per key, jadi tiap key punya antrean sendiri. '' = key pengelola.
+  const valGates = new Map();
+  const valLane = (key) => (key ? createHash('sha256').update(key).digest('hex').slice(0, 16) : '');
+  const valGate = (lane) => valGates.get(lane) || valGates.set(lane, gate(2100)).get(lane); // kunci Basic: 30 request per menit
+  const valKey = (value) => {
+    const key = clean(value);
+    if (!key && keys.valorant) return {};
+    if (!key) throw fail(400, 'Key HenrikDev belum diisi.');
+    if (!/^[\w-]{10,60}$/.test(key)) throw fail(400, 'Key HenrikDev tidak valid.');
+    return { apiKey: key };
+  };
   const valRegions = ['ap', 'kr', 'eu', 'na', 'latam', 'br'];
-  const valPlatforms = ['pc', 'console'];
   const act = (s) => Number(String(s.season?.short).replace(/\D/g, '')) || 0; // e10a2 -> 102
+  const valGet = (apiKey, path) => request(valGate(valLane(apiKey)), `https://api.henrikdev.xyz/valorant/${path}`, {
+    headers: { Authorization: apiKey || keys.valorant },
+    ...(apiKey && { denied: 'Key HenrikDev Anda ditolak. Ambil key baru, lalu hubungkan ulang.' }),
+  });
   const valorant = {
     label: 'Valorant',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
     every: 60000,
     credit: 'Tidak resmi dan tidak didukung Riot Games',
-    enabled: !!keys.valorant,
-    fields: [RIOT_ID, { name: 'region', label: 'Wilayah (ap = Asia Pasifik)', options: valRegions }, { name: 'platform', label: 'Platform', options: valPlatforms }],
+    enabled: true, // tanpa key pengelola pun streamer bisa memakai key sendiri
+    fields: [RIOT_ID, { name: 'apiKey', label: `Key HenrikDev Anda${keys.valorant ? ' (boleh kosong)' : ''}, dari api.henrikdev.xyz/dashboard`, secret: true, optional: !!keys.valorant }],
+    lane: ({ apiKey }) => valLane(apiKey),
     async connect(i) {
-      return { ...riotId(i.riotId), region: oneOf(i.region, valRegions, 'Wilayah'), platform: oneOf(i.platform, valPlatforms, 'Platform') };
+      const id = riotId(i.riotId), own = valKey(i.apiKey);
+      // Wilayah dan platform dibaca dari akunnya, jadi streamer tidak perlu memilih.
+      const { data } = await valGet(own.apiKey, `v2/account/${encodeURIComponent(id.name)}/${encodeURIComponent(id.tag)}`);
+      const region = String(data?.region).toLowerCase();
+      if (!valRegions.includes(region)) throw fail(400, 'Wilayah akun tidak terbaca. Mainkan satu pertandingan, lalu coba lagi.');
+      const platforms = (data.platforms || []).map((p) => String(p).toLowerCase());
+      // shortcut: akun yang main di PC dan konsol selalu memakai rank PC; beri pilihan lagi kalau ada yang memintanya.
+      const platform = platforms.includes('console') && !platforms.includes('pc') ? 'console' : 'pc';
+      return { ...id, region, platform, ...own };
     },
-    async load({ name, tag, region, platform }) {
+    async load({ name, tag, region, platform, apiKey }) {
+      const lane = valLane(apiKey);
       const route = `${region}/${platform}/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`;
-      const { data } = await cached(`v:${route}`, 55000, () =>
-        request(valGate, `https://api.henrikdev.xyz/valorant/v3/mmr/${route}`, { headers: { Authorization: keys.valorant } }));
+      const { data } = await cached(`v:${lane}:${route}`, 55000, () => valGet(apiKey, `v3/mmr/${route}`));
       const season = [...(data.seasonal || [])].sort((a, b) => act(b) - act(a))[0];
       const tier = data.current?.tier;
       return {
@@ -554,12 +589,17 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       every: 60000,
       credit: 'Tidak didukung oleh Riot Games',
       enabled: !!key,
-      fields: [RIOT_ID, { name: 'platform', label: 'Server (sg2 = Asia Tenggara)', options: riotPlatforms }],
+      fields: [RIOT_ID, { name: 'platform', label: 'Server (sg2 = Asia Tenggara)', options: ['auto', ...riotPlatforms] }],
       async connect(i) {
         const { name, tag } = riotId(i.riotId);
-        const platform = oneOf(i.platform, riotPlatforms, 'Server');
+        let platform = oneOf(i.platform || 'auto', ['auto', ...riotPlatforms], 'Server');
         // Data akun bisa dicari dari wilayah mana pun.
         const found = await get('asia', `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
+        if (platform === 'auto') {
+          const active = await get('asia', `/riot/account/v1/region/by-game/${route.split('/')[0]}/by-puuid/${encodeURIComponent(found.puuid)}`);
+          platform = String(active.region).toLowerCase();
+          if (!riotPlatforms.includes(platform)) throw fail(400, 'Server tidak terbaca. Pilih server secara manual.');
+        }
         return { platform, puuid: found.puuid, name: found.gameName || name };
       },
       async load({ platform, puuid, name }) {
