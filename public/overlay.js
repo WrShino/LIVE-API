@@ -17,7 +17,7 @@ function animateStars(diff) {
 
 function applyTheme(s, rankColor) {
   const preset = THEMES.find((t) => t[0] === s.theme) || THEMES[0];
-  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 18, bar: true, icon: true };
+  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 4, bar: true, icon: true };
   const box = $('box');
   box.style.setProperty('--bg', t.bg + Math.round(t.opacity * 2.55).toString(16).padStart(2, '0'));
   box.style.setProperty('--fg', t.fg);
@@ -39,14 +39,14 @@ function showResult(win) {
 // Target bintang, rekap sesi, grafik naik-turun, dan lencana menang beruntun.
 function drawSession(s) {
   const left = parseInt(s.goal, 10) - parseInt(s.stars, 10);
-  $('goal').textContent = Number.isFinite(left) ? (left > 0 ? `${left} ★ lagi ke target ${parseInt(s.goal, 10)}` : 'Target tercapai 🎉') : '';
+  $('goal').textContent = Number.isFinite(left) ? (left > 0 ? `${left} ★ lagi ke target ${parseInt(s.goal, 10)}` : 'Target tercapai') : '';
   const win = +s.sessWin || 0, lose = +s.sessLose || 0;
   $('session').hidden = !(win + lose);
   if (!(win + lose)) return;
   const trail = (s.trail || '0').split(',').map(Number);
   const net = trail.at(-1);
   $('sesstext').textContent = `Sesi ${net > 0 ? '+' : ''}${net} ★ · ${win}M ${lose}K · ${Math.round((win / (win + lose)) * 100)}%`;
-  $('streak').textContent = +s.streak >= 3 ? `🔥 ${+s.streak} beruntun` : '';
+  $('streak').textContent = +s.streak >= 3 ? `${+s.streak} menang beruntun` : '';
   const low = Math.min(...trail), span = Math.max(...trail) - low || 1;
   $('sparkline').setAttribute('points', trail.map((v, i) => `${(i / (trail.length - 1 || 1)) * 100},${22 - ((v - low) / span) * 20}`).join(' '));
 }
