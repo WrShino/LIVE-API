@@ -37,7 +37,7 @@ for (const [id, name, bg, fg, accent] of [...THEMES, ['custom', 'Buat sendiri', 
   const label = document.createElement('label');
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'theme', value: id });
   const span = Object.assign(document.createElement('span'), { textContent: name });
-  Object.assign(span.style, { background: bg, color: fg, borderBottom: `4px solid ${accent || '#c58cff'}` });
+  Object.assign(span.style, { background: bg, color: fg, borderBottom: `3px solid ${accent || '#8d929b'}` });
   label.append(input, span);
   $('theme').append(label);
 }

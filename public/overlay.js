@@ -1,5 +1,5 @@
 // Warna kartu mengikuti tingkat rank; yang lebih khusus ditulis dulu.
-const COLORS = [[/immortal/i, '#ff5d73'], [/glory/i, '#ffb02e'], [/honor/i, '#c58cff'], [/mythic/i, '#e06bff'], [/legend|diamond|master/i, '#ffd54a'], [/epic|crown|platinum/i, '#4fd97b']];
+const COLORS = [[/immortal/i, '#f28b95'], [/glory/i, '#f2b56b'], [/honor/i, '#b9a6f2'], [/mythic/i, '#d9a0dd'], [/legend|diamond|master/i, '#eacb7a'], [/epic|crown|platinum/i, '#92cfa4']];
 const $ = (id) => document.getElementById(id);
 
 let custom; // susunan kustom yang sedang dipakai
@@ -17,7 +17,7 @@ function animateStars(diff) {
 
 function applyTheme(s, rankColor) {
   const preset = THEMES.find((t) => t[0] === s.theme) || THEMES[0];
-  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 18, bar: true, icon: true };
+  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 14, bar: true, icon: true };
   const box = $('box');
   box.style.setProperty('--bg', t.bg + Math.round(t.opacity * 2.55).toString(16).padStart(2, '0'));
   box.style.setProperty('--fg', t.fg);
@@ -26,6 +26,8 @@ function applyTheme(s, rankColor) {
   box.classList.toggle('nobar', !t.bar);
   box.classList.toggle('icon', t.icon);
   box.classList.toggle('clear', t.opacity < 40);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.bg.slice(i, i + 2), 16));
+  box.classList.toggle('light', r * 0.299 + g * 0.587 + b * 0.114 > 150);
 }
 
 function showResult(win) {
@@ -39,14 +41,14 @@ function showResult(win) {
 // Target bintang, rekap sesi, grafik naik-turun, dan lencana menang beruntun.
 function drawSession(s) {
   const left = parseInt(s.goal, 10) - parseInt(s.stars, 10);
-  $('goal').textContent = Number.isFinite(left) ? (left > 0 ? `${left} ★ lagi ke target ${parseInt(s.goal, 10)}` : 'Target tercapai 🎉') : '';
+  $('goal').textContent = Number.isFinite(left) ? (left > 0 ? `${left} ★ lagi ke target ${parseInt(s.goal, 10)}` : 'Target tercapai') : '';
   const win = +s.sessWin || 0, lose = +s.sessLose || 0;
   $('session').hidden = !(win + lose);
   if (!(win + lose)) return;
   const trail = (s.trail || '0').split(',').map(Number);
   const net = trail.at(-1);
   $('sesstext').textContent = `Sesi ${net > 0 ? '+' : ''}${net} ★ · ${win}M ${lose}K · ${Math.round((win / (win + lose)) * 100)}%`;
-  $('streak').textContent = +s.streak >= 3 ? `🔥 ${+s.streak} beruntun` : '';
+  $('streak').textContent = +s.streak >= 3 ? `${+s.streak} menang beruntun` : '';
   const low = Math.min(...trail), span = Math.max(...trail) - low || 1;
   $('sparkline').setAttribute('points', trail.map((v, i) => `${(i / (trail.length - 1 || 1)) * 100},${22 - ((v - low) / span) * 20}`).join(' '));
 }
@@ -61,7 +63,7 @@ function render(s) {
   if (prev && prev.name === s.name && +prev.lastAt && +s.lastAt > +prev.lastAt) showResult(s.form.endsWith('M'));
   $('icon').hidden = !s.rankIcon;
   if (s.rankIcon) $('icon').src = s.rankIcon;
-  const rankColor = (COLORS.find(([re]) => re.test(s.rank)) || [, '#38e1c6'])[1];
+  const rankColor = (COLORS.find(([re]) => re.test(s.rank)) || [, '#7fcabf'])[1];
   applyTheme(s, rankColor);
   const hasStars = s.stars !== '' && s.stars != null; // 0 bintang tetap ditampilkan
   $('stars').textContent = hasStars ? '★ ' + s.stars : '';

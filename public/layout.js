@@ -13,7 +13,7 @@ function cleanLayout(layout) {
   const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
   return {
     w: num(l.w, 100, 800, 400), h: num(l.h, 40, 800, 380),
-    bg: hex(l.bg, '#161a24'), fg: hex(l.fg, '#ffffff'), opacity: num(l.opacity, 0, 100, 100), radius: num(l.radius, 0, 100, 0),
+    bg: hex(l.bg, '#232838'), fg: hex(l.fg, '#f3f1ec'), opacity: num(l.opacity, 0, 100, 100), radius: num(l.radius, 0, 100, 0),
     items: (Array.isArray(l.items) ? l.items : []).filter((i) => i && Object.hasOwn(LAYOUT_TYPES, i.t)).slice(0, MAX_ITEMS).map((i) => ({
       t: i.t,
       x: num(i.x, -800, 800, 0), y: num(i.y, -800, 800, 0), w: num(i.w, 4, 800, 100), h: num(i.h, 2, 800, 20),

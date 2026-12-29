@@ -16,7 +16,7 @@ const editor = (() => {
 
   function draw() {
     const canvas = $('canvas');
-    const elements = drawLayout(canvas, draft, data(), '#c58cff', false);
+    const elements = drawLayout(canvas, draft, data(), '#b9a6f2', false);
     canvas.style.overflow = 'visible';
     const room = canvas.parentNode.clientWidth - 20;
     canvas.style.zoom = room > 0 ? Math.min(1, room / draft.w) : 1;
