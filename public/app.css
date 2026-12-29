@@ -177,3 +177,14 @@ button:hover:not(:disabled), .btn:hover { transform: translateY(-1px); }
 .sample { padding: 16px 20px; border: 1px solid #c58cff88; border-radius: 16px; background: linear-gradient(145deg, #c58cff33, #161a24 58%); }
 .cols { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 @media (max-width: 800px) { .cols { grid-template-columns: minmax(0,1fr); } }
+.split { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 0; }
+.split legend { float: left; width: 100%; }
+.split > input { flex: 2 1 0; width: 0; min-width: 0; }
+.split > input ~ input:not([type=hidden]) { flex-grow: 1; }
+.split > span { align-self: center; font-weight: 700; }
+.split > label { flex: 1 1 0; min-width: 0; }
+.split > label:first-child { flex-grow: 2; }
+.recentbox { margin-bottom: 14px; }
+.recentbox p { margin: 0 0 6px; }
+.recentbox .actions { margin: 0; }
+.recentbox .actions > button { flex: 0 0 auto; padding: 6px 12px; }
