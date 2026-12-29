@@ -136,3 +136,15 @@ dialog .actions { justify-content: flex-end; }
   .hero .wrap { grid-template-columns: minmax(0,1fr); gap: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.split { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 0; }
+.split legend { float: left; width: 100%; }
+.split > input { flex: 2 1 0; width: 0; min-width: 0; }
+.split > input ~ input:not([type=hidden]) { flex-grow: 1; }
+.split > span { align-self: center; font-weight: 700; }
+.split > label { flex: 1 1 0; min-width: 0; }
+.split > label:first-child { flex-grow: 2; }
+.recentbox { margin-bottom: 14px; }
+.recentbox p { margin: 0 0 6px; }
+.recentbox .actions { margin: 0; }
+.recentbox .actions > button { flex: 0 0 auto; padding: 6px 12px; }

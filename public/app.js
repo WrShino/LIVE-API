@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const FIELDS = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'goal'];
-let overlays = [], providers = [], current, timer;
+let overlays = [], providers = [], current, timer, myId;
 
 function say(text, bad) {
   clearTimeout(timer);
@@ -124,23 +124,97 @@ function replace(next) {
   list(next.id);
 }
 
+const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+// Riot ID dan BattleTag: dua kotak, dikirim sebagai satu isian "nama#tag". Menempel "nama#tag" terbagi sendiri.
+function joinedField(f) {
+  const group = make('fieldset', { className: 'split' });
+  const value = make('input', { type: 'hidden', name: f.name });
+  const [first, second] = ['Nama', 'Tag'].map((hint) => make('input', { placeholder: hint, ariaLabel: `${f.label}: ${hint}`, required: true, maxLength: 80, autocomplete: 'off' }));
+  group.oninput = () => {
+    const at = first.value.indexOf('#');
+    if (at >= 0) {
+      second.value = first.value.slice(at + 1).trim() || second.value;
+      first.value = first.value.slice(0, at).trim();
+      second.focus();
+    }
+    value.value = `${first.value.trim()}#${second.value.trim().replace(/^#/, '')}`;
+  };
+  group.append(make('legend', { textContent: f.label }), first, make('span', { textContent: f.join }), second, value);
+  return group;
+}
+
+function plainField(f) {
+  const label = make('label');
+  const input = make(f.options ? 'select' : 'input', { name: f.name });
+  if (f.options) input.replaceChildren(...f.options.map((o) => new Option(o === 'auto' ? 'Otomatis' : o, o)));
+  else {
+    input.maxLength = 80;
+    input.required = !f.optional;
+    input.type = f.secret ? 'password' : 'text';
+    input.autocomplete = f.secret ? 'new-password' : 'off';
+  }
+  label.append(f.label, input);
+  return label;
+}
+
 function showFields() {
   const p = providers.find((x) => x.id === $('auto').elements.type.value);
-  $('pfields').replaceChildren(...p.fields.map((f) => {
-    const label = document.createElement('label');
-    const input = document.createElement(f.options ? 'select' : 'input');
-    input.name = f.name;
-    if (f.options) input.replaceChildren(...f.options.map((o) => new Option(o === 'auto' ? 'Otomatis' : o, o)));
-    else {
-      input.maxLength = 80;
-      input.required = !f.optional;
-      input.type = f.secret ? 'password' : 'text';
-      input.autocomplete = f.secret ? 'new-password' : 'off';
-    }
-    label.append(f.label, input);
-    return label;
-  }));
+  const nodes = [];
+  for (const f of p.fields) {
+    const node = f.join ? joinedField(f) : plainField(f);
+    if (!f.beside) { nodes.push(node); continue; }
+    // ID dan Server dalam satu baris; menempel "12345678 2142" terbagi sendiri.
+    const before = nodes.pop(), row = make('div', { className: 'split' });
+    const id = before.querySelector('input'), server = node.querySelector('input');
+    id.addEventListener('input', () => {
+      const found = id.value.match(/^\s*(\d+)\s*[\s(]\s*(\d+)\)?\s*$/);
+      if (!found) return;
+      [id.value, server.value] = [found[1], found[2]];
+      server.focus();
+    });
+    row.append(before, node);
+    nodes.push(row);
+  }
+  $('pfields').replaceChildren(...nodes);
   $('sendcode').hidden = $('pnote').hidden = !p.needsCode;
+  showRecent(p);
+}
+
+// Saran: akun yang pernah berhasil terhubung, disimpan di browser ini saja. Key dan kode surat tidak ikut.
+const recentKey = () => `akun:${myId}`;
+function recentAll() {
+  try { return JSON.parse(localStorage.getItem(recentKey())) || {}; } catch { return {}; }
+}
+const identity = (p) => p.fields.filter((f) => !f.secret && !f.options && f.name !== 'vc');
+function remember(p, input) {
+  const entry = Object.fromEntries(p.fields.filter((f) => !f.secret && f.name !== 'vc').map((f) => [f.name, input[f.name]]));
+  const same = (other) => identity(p).every((f) => other[f.name] === entry[f.name]);
+  const all = recentAll();
+  all[p.id] = [entry, ...(all[p.id] || []).filter((other) => !same(other))].slice(0, 5);
+  try { localStorage.setItem(recentKey(), JSON.stringify(all)); } catch { /* penyimpanan penuh atau dimatikan */ }
+}
+function showRecent(p) {
+  const entries = recentAll()[p.id] || [];
+  $('recent').hidden = !entries.length;
+  $('recentlist').replaceChildren(...entries.map((entry) => {
+    const text = identity(p).map((f) => entry[f.name]).join(p.fields.some((f) => f.beside) ? ' ' : ', ');
+    const button = make('button', { type: 'button', className: 'quiet', textContent: text });
+    button.onclick = () => {
+      for (const f of p.fields) {
+        const target = $('auto').elements[f.name];
+        if (!(f.name in entry) || !target) continue;
+        target.value = entry[f.name];
+        if (f.join) {
+          const [first, second] = target.parentNode.querySelectorAll('input:not([type=hidden])');
+          const at = entry[f.name].indexOf('#');
+          [first.value, second.value] = [entry[f.name].slice(0, at), entry[f.name].slice(at + 1)];
+        }
+      }
+      tickCode();
+    };
+    return button;
+  }));
 }
 const autoInput = () => Object.fromEntries(new FormData($('auto')));
 
@@ -215,7 +289,9 @@ $('sendcode').onclick = run(async () => {
 });
 $('auto').onsubmit = run(async () => {
   say('Mengambil data…');
-  replace(await api(`/api/v1/overlays/${current.id}/source`, 'PUT', autoInput()));
+  const input = autoInput();
+  replace(await api(`/api/v1/overlays/${current.id}/source`, 'PUT', input));
+  remember(providers.find((p) => p.id === input.type), input); // hanya yang berhasil terhubung
   say('Terhubung. Rank sudah tampil di layar.');
 });
 $('refresh').onclick = run(async () => {
@@ -272,6 +348,7 @@ $('logout').onclick = run(async () => { await api('/auth-logout', 'POST'); locat
 $('remove').onclick = run(async () => {
   if (!(await ask('Akun dan semua overlay dihapus permanen. Lanjut?'))) return;
   await api('/api/v1/me', 'DELETE');
+  try { localStorage.removeItem(recentKey()); } catch { /* diabaikan */ }
   location.href = '/';
 });
 
@@ -279,6 +356,7 @@ run(async () => {
   const me = await api('/api/v1/me').catch((e) => { if (e.status !== 401) throw e; });
   if (!me) return showLogin();
   $('who').textContent = me.name;
+  myId = me.id;
   editorAccount(me);
   providers = await api('/api/v1/providers');
   $('ptype').replaceChildren(...providers.map((p, i) => {
