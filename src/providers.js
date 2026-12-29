@@ -35,14 +35,17 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   };
 
   // Kesalahan dari sumber data tidak boleh berkode 401: dasbor akan mengira sesi kita habis.
-  async function request(wait, url, { denied, ...opts } = {}) {
+  async function request(wait, url, { denied, missing, ...opts } = {}) {
     await wait();
     let res;
     try { res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) }); }
     catch { throw fail(502, 'Sumber data tidak bisa dihubungi.'); }
     if (res.status === 429) throw fail(429, 'Sumber data membatasi request. Coba lagi beberapa menit.');
     if (res.status === 401 || res.status === 403) throw fail(400, denied || 'Sumber data menolak akses. Hubungkan ulang; kalau tetap gagal, hubungi pengelola.');
-    if (res.status === 404) throw fail(404, 'Akun tidak ditemukan. Periksa ejaannya.');
+    if (res.status === 404) {
+      const body = missing && await res.json().catch(() => null);
+      throw fail(404, (body && missing(body)) || 'Akun tidak ditemukan. Periksa ejaannya.');
+    }
     if (!res.ok) throw fail(502, `Sumber data menjawab ${res.status}.`);
     try { return await res.json(); } catch { throw fail(502, 'Jawaban sumber data rusak.'); }
   }
@@ -156,7 +159,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     credit: 'live.mangadx.biz.id. Game data © Moonton.',
     needsCode: true,
     enabled: !mlOff && !!(mlDirect.login && mlDirect.info),
-    fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server' }, { name: 'vc', label: 'Kode dari surat game' }],
+    fields: [{ name: 'roleId', label: 'ID' }, { name: 'zoneId', label: 'Server', beside: true }, { name: 'vc', label: 'Kode dari surat game' }],
     sendCode: (input) => api.sendCode(account(input)),
     // Nama akun untuk dikonfirmasi pemiliknya sebelum kode dikirim. Sumbernya pihak ketiga, tanpa foto profil.
     async check(input) {
@@ -447,7 +450,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     every: 60000,
     credit: 'Data dari OverFast, tidak didukung Blizzard',
     enabled: true,
-    fields: [{ name: 'battletag', label: 'BattleTag (Nama#1234)' }, { name: 'role', label: 'Peran', options: ['auto', ...owRoles] }, { name: 'platform', label: 'Platform', options: ['auto', ...owPlatforms] }],
+    fields: [{ name: 'battletag', label: 'BattleTag', join: '#' }, { name: 'role', label: 'Peran', options: ['auto', ...owRoles] }, { name: 'platform', label: 'Platform', options: ['auto', ...owPlatforms] }],
     async connect(i) {
       const found = clean(i.battletag).match(/^([^#\-/?.\s]{2,16})#(\d{3,8})$/);
       if (!found) throw fail(400, 'BattleTag ditulis Nama#1234.');
@@ -524,7 +527,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     if (!found) throw fail(400, 'Riot ID ditulis Nama#TAG, contoh: Pemain#SEA.');
     return { name: found[1].trim(), tag: found[2] };
   };
-  const RIOT_ID = { name: 'riotId', label: 'Riot ID (Nama#TAG)' };
+  const RIOT_ID = { name: 'riotId', label: 'Riot ID', join: '#' };
 
   // ---------- Valorant (HenrikDev, tidak resmi) ----------
   // Kuota HenrikDev berlaku per key, jadi tiap key punya antrean sendiri. '' = key pengelola.
@@ -542,6 +545,8 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const act = (s) => Number(String(s.season?.short).replace(/\D/g, '')) || 0; // e10a2 -> 102
   const valGet = (apiKey, path) => request(valGate(valLane(apiKey)), `https://api.henrikdev.xyz/valorant/${path}`, {
     headers: { Authorization: apiKey || keys.valorant },
+    // Kode 23, 24, 25: akunnya ada, tapi HenrikDev belum punya data pertandingannya.
+    missing: (body) => ([23, 24, 25].includes(body.errors?.[0]?.code) ? 'Akun ada, tapi datanya belum tersedia. Mainkan satu pertandingan (Deathmatch boleh), tunggu beberapa menit, lalu coba lagi.' : ''),
     ...(apiKey && { denied: 'Key HenrikDev Anda ditolak. Ambil key baru, lalu hubungkan ulang.' }),
   });
   const valorant = {

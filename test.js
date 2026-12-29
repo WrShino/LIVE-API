@@ -300,6 +300,12 @@ async function login(app, id) {
   assert.deepStrictEqual(sentKeys, ['HDEV-milik-sendiri', 'HDEV-milik-sendiri']);
   assert(own.lane(mineKey) && own.lane({}) === '');
 
+  // 404 dari HenrikDev: "akun ada tapi belum ada data" dibedakan dari "tidak ada".
+  for (const [code, message] of [[24, /belum tersedia/], [22, /tidak ditemukan/]]) {
+    const { valorant } = createProviders({ keys: config.keys, fetch: async () => Response.json({ errors: [{ code }] }, { status: 404 }) });
+    await assert.rejects(valorant.connect({ riotId: 'wzx#1221' }), message);
+  }
+
   const made = createProviders({ keys: config.keys, fetch: fakeFetch, userAgent: 'tes' });
   const run = async (type, input) => made[type].load(await made[type].connect(input));
   assert.strictEqual((await run('clashofclans', { tag: '#2PP' })).rank, 'Legend League');
