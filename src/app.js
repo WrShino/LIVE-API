@@ -15,6 +15,9 @@ const fail = (statusCode, message) => Object.assign(new Error(message), { status
 async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }) {
   const app = fastify({ logger, bodyLimit: 10_000, trustProxy: config.trustProxy }); // log level warn: URL overlay rahasia tidak ikut tercatat
   const box = sealer(config.secret);
+  const premium = (userId) => !!config.premiumIds?.includes(userId);
+  // Premium dicabut: susunan tetap tersimpan, tapi overlay kembali ke tema biasa.
+  const onScreen = (row) => ({ ...EMPTY, ...row?.data, ...(!premium(row?.user_id) && { layout: null }) });
   // Siaran dalam satu proses. shortcut: satu server saja; pindah ke Redis pub/sub saat server web ditambah.
   const listeners = new Map(); // overlayId -> Set<response>
 
@@ -108,9 +111,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     await db.query('UPDATE overlays SET data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
       [JSON.stringify(changes), id]);
     const row = await byId(id);
-    const data = { ...EMPTY, ...row?.data };
-    publish(id, data);
-    return data;
+    publish(id, onScreen(row));
+    return { ...EMPTY, ...row?.data };
   }
   const card = (provider, result) => applyCard({ game: provider.label, ...(provider.credit && { credit: provider.credit }), ...result });
   const applyCard = (result) => Object.fromEntries(AUTO.filter((k) => k in result).map((k) => [k, String(result[k] ?? '').slice(0, k === 'rankIcon' ? 500 : 80)]));
@@ -134,7 +136,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
          WHERE id = ? AND JSON_UNQUOTE(JSON_EXTRACT(source, '$.id')) = ?`,
         [JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error }), row.id, source.id]);
       const next = affectedRows ? await byId(row.id) : undefined;
-      if (next) publish(row.id, { ...EMPTY, ...next.data });
+      if (next) publish(row.id, onScreen(next));
       return next || row;
     } finally {
       refreshing.delete(row.id);
@@ -220,9 +222,9 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     const blank = Object.fromEntries(AUTO.map((k) => [k, '']));
     const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '' };
     await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
-      [JSON.stringify(source), JSON.stringify({ ...blank, ...changes }), row.id]);
+      [JSON.stringify(source), JSON.stringify({ ...blank, nameAs: '', hidden: '', ...changes }), row.id]);
     const next = await byId(row.id);
-    publish(row.id, { ...EMPTY, ...next.data });
+    publish(row.id, onScreen(next));
     return view(next);
   });
 
@@ -244,7 +246,10 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   app.get('/health', async () => { await db.query('SELECT 1'); return { ok: true }; });
 
-  app.get('/api/v1/me', async (req) => ({ name: (await userOf(req)).name }));
+  app.get('/api/v1/me', async (req) => {
+    const { id, name } = await userOf(req);
+    return { id, name, premium: premium(id) };
+  });
 
   app.delete('/api/v1/me', async (req, reply) => {
     const user = await userOf(req);
@@ -263,9 +268,10 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   app.post('/api/v1/overlays', async (req) => view(await createOverlay((await userOf(req)).id)));
 
-  app.patch('/api/v1/overlays/:id', async (req) => {
+  app.patch('/api/v1/overlays/:id', { bodyLimit: 20_000 }, async (req) => {
     const row = await ownOverlay(req);
     const changes = applyPatch({}, req.body || {});
+    if (changes.layout && !premium(row.user_id)) throw fail(403, 'Editor susunan khusus akun premium.');
     // Isian yang diisi otomatis terkunci selama akun game terhubung.
     for (const k of providers[row.source?.type]?.locks || []) delete changes[k];
     if ('rank' in changes && changes.rank !== row.data.rank) changes.rankIcon = '';
@@ -294,7 +300,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').type('text/html').send(overlayHtml));
 
   app.get('/o/:token/events', async (req, reply) => {
-    const [row] = await db.query('SELECT id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
+    const [row] = await db.query('SELECT id, user_id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
     if (!row) throw fail(404, 'Alamat overlay tidak berlaku.');
     const set = listeners.get(row.id) || new Set();
     if (set.size >= MAX_VIEWERS) throw fail(429, 'Overlay ini dibuka di terlalu banyak tempat.');
@@ -304,7 +310,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     reply.hijack();
     reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     reply.raw.write('retry: 3000\n\n');
-    send(reply.raw, { ...EMPTY, ...row.data });
+    send(reply.raw, onScreen(row));
     const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25000);
     reply.raw.on('close', () => {
       clearInterval(ping);

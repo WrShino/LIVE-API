@@ -18,7 +18,7 @@ function verifier(hex) {
 }
 
 const embed = (data) => ({
-  title: plain(data.name || 'Pemain').slice(0, 250),
+  title: plain((!data.hideName && (data.nameAs || data.name)) || 'Pemain').slice(0, 250),
   description: [data.game, data.rank].filter(Boolean).map(plain).join(' · ') + (data.info ? `\n${plain(data.info)}` : ''),
   color: 0xf5b301,
   fields: STATS.filter(([k]) => data[k] !== '' && data[k] != null).map(([k, name]) => ({ name, value: plain(data[k]), inline: true })),
@@ -36,7 +36,7 @@ async function botRoutes(app, { db, config, box }) {
        WHERE u.provider = 'discord' AND u.provider_id = ? ORDER BY o.updated_at DESC`, [discordId]);
     if (!rows.length) return { flags: PRIVATE, content: `Belum ada data. Masuk dengan Discord di ${config.baseUrl}, lalu isi atau hubungkan game Anda.` };
     if (command === 'overlay') {
-      const urls = rows.map((r, i) => `${i + 1}. ${plain(r.data.name || 'Overlay')}: ||${config.baseUrl}/o/${box.open(r.token_enc)}||`);
+      const urls = rows.map((r, i) => `${i + 1}. ${plain(r.data.nameAs || r.data.name || 'Overlay')}: ||${config.baseUrl}/o/${box.open(r.token_enc)}||`);
       return { flags: PRIVATE, content: `Alamat rahasia, jangan tampilkan saat live.\n${urls.join('\n')}` };
     }
     const cards = rows.filter((r) => r.data.name || r.data.rank).map((r) => embed(r.data));

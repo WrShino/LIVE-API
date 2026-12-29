@@ -40,7 +40,15 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 | Dota 2 | OpenDota | tidak perlu kunci; data match publik harus dinyalakan di game |
 | PUBG PC/Konsol | resmi | `PUBG_API_KEY` |
 | CS2 | FACEIT resmi | `FACEIT_API_KEY` |
-| Clash Royale, Brawl Stars | resmi Supercell | kunci masing-masing |
+| Clash of Clans, Clash Royale, Brawl Stars | resmi Supercell | kunci masing-masing |
+| Chess.com | API publik | tidak perlu kunci |
+| Valorant | HenrikDev (tidak resmi) | `VALORANT_API_KEY` |
+| League of Legends, TFT | resmi Riot | `RIOT_LOL_API_KEY`, `RIOT_TFT_API_KEY` |
+| Lichess | API publik | tidak perlu kunci |
+| Apex Legends | apexlegendsstatus.com (tidak resmi) | `APEX_API_KEY` |
+| Brawlhalla (1v1) | resmi | `BRAWLHALLA_API_KEY` |
+| Deadlock | deadlock-api.com (komunitas) | tidak perlu kunci |
+| Overwatch | OverFast (tidak resmi, membaca halaman Blizzard) | tidak perlu kunci; profil harus publik |
 
 Coba di komputer sendiri: salin `.env.example` jadi `.env`, hapus baris `BASE_URL`, `DOMAIN`, `APP_SECRET`,
 isi kunci yang dimiliki, lalu jalankan `MULAI.bat`.
@@ -61,7 +69,7 @@ Tombol Kirim kode memanggil `ML_SENDVC_URL` (maksimal 3 kali per jam per penggun
 Endpoint ini tidak didokumentasikan: bisa berubah kapan saja, dan memakainya dari server bisa melanggar syarat Moonton.
 
 Honor of Kings, Free Fire, PUBG Mobile, Roblox: tidak ada sumber resmi untuk rank, pakai isian manual.
-Valorant dan League of Legends: Riot mewajibkan production key yang harus diajukan dulu.
+Riot mewajibkan persetujuan untuk produk publik (dan opt-in pemain untuk Valorant). API HenrikDev tidak resmi: bisa berhenti atau kuncinya dicabut.
 
 ## Bot Discord
 
@@ -78,3 +86,7 @@ Pengguna harus sudah masuk di website dengan Discord. Data `/rank` adalah data t
 - Redis dan worker terpisah: batas request dan penyegaran ada di satu proses, jadi jalankan satu server aplikasi saja.
 - Halaman admin, pencatatan audit, pemantauan, syarat layanan dan kebijakan privasi.
   Semua ini perlu sebelum dibuka untuk umum.
+
+## Premium
+
+Akun premium bisa menyusun bentuk overlay sendiri (menu Tampilan). Pembayaran diurus manual: pembeli mengirim ID akun dari menu Akun, lalu tambahkan ke `PREMIUM_USER_IDS` di `.env` dan jalankan ulang.

@@ -48,6 +48,8 @@ function show(overlay) {
   $('url').value = overlay.url;
   $('preview').src = new URL(overlay.url).pathname;
   for (const k of FIELDS) $('form').elements[k].value = overlay.data[k];
+  $('form').elements.name.value = overlay.data.nameAs || overlay.data.name;
+  $('form').elements.hideName.checked = !!overlay.data.hideName;
   $('ctitle').value = overlay.data.counterTitle;
   $('clist').value = overlay.data.counters.join('\n');
   document.querySelector(`[name=theme][value="${overlay.data.theme}"]`).checked = true;
@@ -61,11 +63,12 @@ function show(overlay) {
   }
   showSource();
   showEmpty();
+  editorShow(overlay);
 }
 
 function showEmpty() {
   const d = current.data;
-  $('empty').hidden = !!(d.name || d.rank || d.counters.length);
+  $('empty').hidden = !!((!d.hidden && (d.name || d.rank)) || d.counters.length);
 }
 
 // Tiap tab punya alamat sendiri, jadi tombol kembali dan penanda halaman bekerja.
@@ -90,7 +93,7 @@ function showSource() {
   const locks = providers.find((p) => p.id === source?.type)?.locks || [];
   for (const k of FIELDS) {
     const input = $('form').elements[k];
-    input.disabled = locks.includes(k);
+    input.disabled = k !== 'name' && locks.includes(k); // nama boleh diganti lewat nameAs
     if (input.disabled) input.value = current.data[k]; // ikut data terbaru
   }
   $('locked').hidden = !locks.length;
@@ -147,7 +150,7 @@ $('auto').addEventListener('input', tickCode);
 setInterval(tickCode, 1000);
 
 function list(selectedId) {
-  $('pick').replaceChildren(...overlays.map((o, i) => new Option(o.data.name ? `${i + 1} (${o.data.name})` : `${i + 1}`, o.id)));
+  $('pick').replaceChildren(...overlays.map((o, i) => new Option((o.data.nameAs || o.data.name) ? `${i + 1} (${o.data.nameAs || o.data.name})` : `${i + 1}`, o.id)));
   const chosen = overlays.find((o) => o.id === selectedId) || overlays[0];
   $('pick').value = chosen.id;
   $('add').disabled = overlays.length >= 5; // sama dengan MAX_OVERLAYS di server
@@ -173,7 +176,12 @@ async function showLogin() {
 }
 
 $('pick').onchange = () => show(overlays.find((o) => o.id === $('pick').value));
-$('form').onsubmit = run(() => save(Object.fromEntries(new FormData($('form'))), 'Sudah tampil di layar.'));
+$('form').onsubmit = run(() => {
+  const patch = { ...Object.fromEntries(new FormData($('form'))), nameAs: '', hideName: $('form').elements.hideName.checked ? '1' : '', hidden: '' };
+  // Saat terhubung, nama asli tetap milik game; yang disimpan hanya nama pengganti.
+  if (current.source && patch.name !== current.data.name) patch.nameAs = patch.name;
+  return save(patch, 'Sudah tampil di layar.');
+});
 $('ptype').onchange = showFields;
 document.querySelector('.tabs').onclick = (e) => {
   const a = e.target.closest('a');
@@ -212,8 +220,9 @@ $('unlink').onclick = run(async () => {
   say('Akun game diputus.');
 });
 $('clear').onclick = run(async () => {
-  if (current.source) current.source = (await api(`/api/v1/overlays/${current.id}/source`, 'DELETE')).source;
-  await save({ ...Object.fromEntries(FIELDS.map((k) => [k, ''])), counterTitle: '', counters: [] }, 'Layar dikosongkan.');
+  // Akun game tidak diputus. Selama terhubung kartunya disembunyikan; isian manual dihapus.
+  const card = current.source ? { hidden: '1' } : { ...Object.fromEntries(FIELDS.map((k) => [k, ''])), nameAs: '', hidden: '' };
+  await save({ ...card, counterTitle: '', counters: [] }, current.source ? 'Layar dikosongkan. Tekan Tampilkan di layar untuk memunculkan lagi.' : 'Layar dikosongkan.');
   show(current);
 });
 $('cshow').onclick = run(() => save({ counterTitle: $('ctitle').value, counters: $('clist').value.split('\n').map((s) => s.trim()).filter(Boolean) }, 'Saran tampil.'));
@@ -262,6 +271,7 @@ run(async () => {
   const me = await api('/api/v1/me').catch((e) => { if (e.status !== 401) throw e; });
   if (!me) return showLogin();
   $('who').textContent = me.name;
+  editorAccount(me);
   providers = await api('/api/v1/providers');
   $('ptype').replaceChildren(...providers.map((p, i) => {
     const label = document.createElement('label');

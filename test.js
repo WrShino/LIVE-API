@@ -66,7 +66,7 @@ const base = 'http://app.test';
 const config = {
   contact: 'halo@app.test', discordPublicKey: keyPair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex'), baseUrl: base, secret: 'x'.repeat(40), trustProxy: false, devLogin: false,
   oauth: { google: { id: 'gid', secret: 's' }, discord: {} },
-  keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k' },
+  keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k', clashofclans: 'k', valorant: 'k', lol: 'k', tft: 'k', apex: 'k', brawlhalla: 'k' },
   mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats' },
 };
 let who = 'u1';
@@ -91,6 +91,20 @@ const fakeFetch = async (url, opts) => {
   if (url.includes('faceit')) return ok({ player_id: 'p1', nickname: 'Ace', games: { cs2: { skill_level: 8, faceit_elo: 1600 } } });
   if (url.includes('clashroyale')) return ok({ name: 'Raja', arena: { name: 'Arena 15' }, trophies: 6000, bestTrophies: 6500, wins: 5, losses: 2 });
   if (url.includes('brawlstars')) return ok({ name: 'Bintang', trophies: 900, highestTrophies: 950, '3vs3Victories': 40 });
+  if (url.includes('clashofclans')) return ok({ name: 'Kepala', townHallLevel: 15, trophies: 5000, bestTrophies: 5500, attackWins: 9, leagueTier: { name: 'Legend League' } });
+  if (url.includes('chess.com')) return ok({ chess_blitz: { last: { rating: 1500 }, best: { rating: 1600 }, record: { win: 7, loss: 3, draw: 1 } } });
+  if (url.includes('henrikdev')) return ok({ data: { account: { name: 'Jett' }, current: { tier: { id: 18, name: 'Diamond 1' }, rr: 40 }, peak: { tier: { name: 'Ascendant 1' } },
+    seasonal: [{ season: { short: 'e9a3' }, wins: 1, games: 2 }, { season: { short: 'e10a1' }, wins: 12, games: 20 }] } });
+  if (url.includes('/by-riot-id/')) return ok({ puuid: 'pu1', gameName: 'Faker' });
+  if (url.includes('/lol/league/')) return ok([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 30, wins: 11, losses: 9 }]);
+  if (url.includes('/tft/league/')) return ok([]);
+  if (url.includes('lichess.org')) return ok({ username: 'Magnus', perfs: { rapid: { rating: 2100, games: 40 } }, count: { win: 30, loss: 8 } });
+  if (url.includes('apexlegendsstatus')) return ok({ global: { name: 'Wraith', level: 300, rank: { rankName: 'Diamond', rankDiv: 2, rankScore: 11000, ladderPosPlatform: -1 } } });
+  if (url.includes('overfast')) return ok({ username: 'Mercy', competitive: { pc: { support: { division: 'platinum', tier: 3 } }, console: null } });
+  if (url.includes('api.brawlhalla.com')) return ok({ name: 'Bodvar', tier: 'Gold 4', rating: 1600, peak_rating: 1700, wins: 40, games: 90 });
+  if (url.includes('deadlock-api') && url.includes('/assets/ranks')) return ok([{ tier: 7, name: 'Archon' }]);
+  if (url.includes('deadlock-api') && url.includes('/players/steam')) return ok([{ account_id: 1, personaname: 'Vindicta' }]);
+  if (url.includes('deadlock-api')) return ok({ badge: 73, rank: 7, subrank: 3 });
   throw new Error('URL tak dikenal ' + url);
 };
 
@@ -218,12 +232,59 @@ async function login(app, id) {
   // isian otomatis terkunci, sisanya tetap bisa diubah
   const edited = (await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { rank: 'Palsu', heroPower: '999' })).json().data;
   assert.deepStrictEqual([edited.rank, edited.heroPower], ['Legend', '999']);
+  // Nama pengganti dan sembunyikan tersimpan walau terhubung; nama asli dari game tidak berubah.
+  const named = (await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { name: 'x', nameAs: 'Alias', hideName: '1', hidden: '1' })).json().data;
+  assert.deepStrictEqual([named.name, named.nameAs, named.hideName, named.hidden], [edited.name, 'Alias', '1', '1']);
+  await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { nameAs: '', hideName: '', hidden: '' });
   assert.deepStrictEqual([dota.data.rank, dota.data.stars, dota.data.wins, dota.data.info], ['Legend', '3', '10', '']);
   assert.strictEqual((await link({ type: 'pubg', username: 'Budi', platform: 'steam', region: 'pc-sea', mode: 'squad' })).data.topGlobal, '#7 pc-sea');
   assert.strictEqual((await link({ type: 'faceit', nickname: 'Ace' })).data.losses, '12');
   assert.strictEqual((await link({ type: 'clashroyale', tag: '#2pp' })).data.rank, 'Arena 15');
   assert.strictEqual((await link({ type: 'brawlstars', tag: '2PP' })).data.rank, '900 Piala');
   assert.strictEqual((await req('PUT', src, a, { type: 'clashroyale', tag: '../x' })).statusCode, 400);
+  // batas 10 per menit di rute ini: sumber baru diuji langsung
+  // Susunan kustom: hanya untuk akun premium, semua nilai disaring.
+  const layout = { w: 9999, bg: 'url(x)', items: [{ t: 'rank', x: 5, color: 'red', font: '__proto__' }, { t: 'script' }, { t: '__proto__' }, ...Array(60).fill({ t: 'text', text: 'y'.repeat(200) })] };
+  const patchLayout = (value) => req('PATCH', `/api/v1/overlays/${mine.id}`, a, { layout: value });
+  const account = (await app.inject({ url: '/api/v1/me', cookies: a })).json();
+  assert.strictEqual(account.premium, false);
+  assert.strictEqual((await patchLayout(layout)).statusCode, 403);
+  config.premiumIds = [account.id];
+  const saved = (await patchLayout(layout)).json().data.layout;
+  assert.deepStrictEqual([saved.w, saved.bg, saved.items.length, saved.items[0].color, saved.items[0].font, saved.items[1].t, saved.items[1].text.length],
+    [800, '#161a24', 40, '', 'barlow', 'text', 80]);
+  const screen = async () => {
+    const abort = new AbortController();
+    const { url } = (await app.inject({ url: '/api/v1/overlays', cookies: a })).json().find((o) => o.id === mine.id); // alamat bisa sudah diganti
+    const res = await globalThis.fetch(`http://127.0.0.1:${app.server.address().port}/o/${url.split('/o/')[1]}/events`, { signal: abort.signal });
+    let text = '';
+    for await (const chunk of res.body) { text += Buffer.from(chunk); if (text.includes('data: ')) break; }
+    abort.abort();
+    return JSON.parse(text.split('data: ')[1].split('\n')[0]);
+  };
+  assert.strictEqual((await screen()).layout.w, 800);
+  config.premiumIds = [];
+  assert.strictEqual((await screen()).layout, null, 'premium dicabut: tampilan biasa');
+  assert.strictEqual((await patchLayout(null)).statusCode, 200);
+
+  const made = createProviders({ keys: config.keys, fetch: fakeFetch, userAgent: 'tes' });
+  const run = async (type, input) => made[type].load(await made[type].connect(input));
+  assert.strictEqual((await run('clashofclans', { tag: '#2PP' })).rank, 'Legend League');
+  assert.strictEqual((await run('chess', { username: 'Hikaru', mode: 'blitz' })).rank, '1500 Blitz');
+  const val = await run('valorant', { riotId: 'Jett#SEA', region: 'ap', platform: 'pc' });
+  assert.deepStrictEqual([val.rank, val.wins, val.losses], ['Diamond 1 (40 RR)', 12, 8]);
+  assert.strictEqual((await run('lol', { riotId: 'Faker#KR1', platform: 'kr' })).rank, 'Gold II (30 LP)');
+  assert.strictEqual((await run('tft', { riotId: 'Faker#KR1', platform: 'kr' })).rank, 'Belum ada rank');
+  assert.strictEqual((await run('lichess', { username: 'magnus', mode: 'rapid' })).rank, '2100 Rapid');
+  assert.strictEqual((await run('apex', { player: 'Wraith', platform: 'PC' })).rank, 'Diamond 2 (11000 RP)');
+  assert.strictEqual((await run('overwatch', { battletag: 'Mercy#1234', role: 'support', platform: 'pc' })).rank, 'Platinum 3');
+  await assert.rejects(made.overwatch.connect({ battletag: 'tanpa-angka', role: 'tank', platform: 'pc' }), /Nama#1234/);
+  const bh = await run('brawlhalla', { brawlhallaId: '4697805' });
+  assert.deepStrictEqual([bh.rank, bh.wins, bh.losses], ['Gold 4 (1600)', 40, 50]);
+  const dl = await run('deadlock', { steam: '76561197960265729' });
+  assert.deepStrictEqual([dl.name, dl.rank], ['Vindicta', 'Archon III']);
+  await assert.rejects(made.lol.connect({ riotId: 'tanpa-tag', platform: 'kr' }), /Nama#TAG/);
+  await assert.rejects(made.chess.connect({ username: '../x', mode: 'blitz' }), /tidak valid/);
   assert.strictEqual((await req('DELETE', src, a)).json().source, null);
   assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/refresh`, a)).statusCode, 400);
 
