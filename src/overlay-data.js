@@ -1,4 +1,4 @@
-const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'form', 'last', 'today', 'lastAt', 'nameAs', 'hideName', 'hidden'];
+const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'form', 'last', 'today', 'lastAt', 'nameAs', 'hideName', 'hidden', 'goal', 'sessWin', 'sessLose', 'streak', 'trail'];
 const THEMES = [...require('../public/themes.js').map((t) => t[0]), 'custom'];
 const { cleanLayout } = require('../public/layout.js');
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -18,7 +18,7 @@ function cleanStyle(s) {
 }
 const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ''])), counters: [], theme: 'neon', rankIcon: '', credit: '' };
 // Field yang berasal dari sumber otomatis; dikosongkan saat menghubungkan akun.
-const AUTO = ['game', 'name', 'rank', 'rankIcon', 'credit', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'form', 'last', 'today', 'lastAt'];
+const AUTO = ['game', 'name', 'rank', 'rankIcon', 'credit', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'form', 'last', 'today', 'lastAt', 'sessWin', 'sessLose', 'streak', 'trail'];
 
 // Hanya field yang dikenal, panjangnya dibatasi.
 function applyPatch(data, patch) {

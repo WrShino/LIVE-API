@@ -149,3 +149,31 @@ input:disabled { background: var(--floor); color: var(--muted); cursor: not-allo
 #item, #canvasprops { padding: 14px; border: 1px solid var(--line); border-radius: 3px; }
 #item legend, #canvasprops legend { float: left; width: 100%; margin-bottom: 12px; }
 #item legend + *, #canvasprops legend + * { clear: both; }
+
+/* Tema gelap modern */
+:root { --floor:#0a0c13; --sheet:#141826; --ink:#eef0f8; --muted:#9ea7bd; --line:#262d44; --action:#6c5cff; --studio:#0e111c; color-scheme: dark; }
+body { background: radial-gradient(900px 500px at 15% -10%, #2a1f6655, transparent), radial-gradient(800px 500px at 100% 0, #0b5f7a44, transparent), var(--floor); background-attachment: fixed; }
+main, .monitor, .hero figure, #item, #canvasprops, #custom, .games, dialog { border-radius: 16px; }
+main { border-color: var(--line); box-shadow: 0 18px 48px #0006; }
+input:not([type=radio]), select, textarea { border-color: #38415f; border-radius: 10px; background: #0f1220; }
+input:disabled { background: #1b2031; }
+button, .btn { border-radius: 10px; border-color: transparent; background: linear-gradient(135deg, #6c5cff, #2f86ff); transition: transform .15s, filter .15s; }
+button:hover:not(:disabled), .btn:hover { transform: translateY(-1px); }
+.quiet { background: #1d2234; border-color: #38415f; }
+.danger { background: transparent; color: #ff7a85; border-color: #ff7a85; }
+.link { background: none; color: #a79dff; }
+.hero .btn.quiet { background: #ffffff12; }
+.choices span { border-color: #38415f; border-radius: 10px; }
+.choices input:checked + span { background: #6c5cff26; }
+.tabs { gap: 6px; padding-bottom: 8px; }
+.tabs a { border: 0; border-radius: 99px; padding: 8px 16px; }
+.tabs a[aria-current="page"] { color: #fff; background: linear-gradient(135deg, #6c5cff, #2f86ff); }
+.connected { background: #0f1220; border-radius: 12px; }
+.cols > div { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff05; }
+.homenav { background: #141826dd; backdrop-filter: blur(10px); }
+#msg { border: 1px solid var(--line); border-radius: 12px; background: #1d2234; color: #fff; }
+#msg.bad { background: #a81f15; }
+@media (prefers-reduced-motion: reduce) { button, .btn { transition: none; } }
+.sample { padding: 16px 20px; border: 1px solid #c58cff88; border-radius: 16px; background: linear-gradient(145deg, #c58cff33, #161a24 58%); }
+.cols { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+@media (max-width: 800px) { .cols { grid-template-columns: minmax(0,1fr); } }

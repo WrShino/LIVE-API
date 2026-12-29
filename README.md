@@ -62,6 +62,10 @@ Alamat endpoint Moonton tidak disertakan. Ambil dari akun sendiri:
 3. Klik kanan daftar request > Save all as HAR (pilih yang menyertakan data sensitif kalau ditanya).
 Kalau `ML_NICK_URL` diisi, tombol Kirim kode lebih dulu menampilkan nama akun untuk dikonfirmasi. ID dan Server pemain dikirim ke layanan pihak ketiga itu; foto profil tidak tersedia.
 
+Saat dihitung dari bintang, overlay juga menampilkan rekap sesi (bintang bersih, menang/kalah, grafik, lencana beruntun). Isi Target bintang di Isi manual untuk menampilkan sisa bintang.
+
+Kalau data menang/kalah tidak tersedia (MLBB Academy ditutup), angkanya dihitung dari bintang: naik = menang, turun = kalah. Angka awal bisa diketik di Isi manual. Kalah yang ditahan Star Protection dan match saat overlay tertutup tidak terhitung.
+
 Tombol Kirim kode memanggil `ML_SENDVC_URL` (maksimal 3 kali per jam per pengguna dan per akun). Kalau kosong, pemain meminta kode di situs resmi, lalu memasukkannya di sini.
 
 4. `node scripts/ml-har.js rekaman.har`, salin hasilnya ke `.env`, lalu **hapus file HAR** (isinya token Anda).

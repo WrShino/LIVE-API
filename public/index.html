@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=8">
+<link rel="stylesheet" href="/app.css?v=9">
 <link rel="stylesheet" href="/layout.css?v=1">
 <link rel="icon" href="data:,">
 
@@ -32,6 +32,7 @@
         <b>Mythical Honor</b>
         <p class="star">★ 34 / 50</p>
         <progress value="34" max="50">34 dari 50 bintang</progress>
+        <p><span>Sesi +4 ★ · 5M 1K</span><span>🔥 4 beruntun</span></p>
         <p><span>188 menang</span><span>91 kalah</span></p>
       </div>
       <figcaption>Contoh kartu di layar penonton.</figcaption>
@@ -41,6 +42,7 @@
   <div class="band"><div class="wrap">
     <h2>Yang bisa ditampilkan</h2>
     <div class="cols">
+      <div><h3>Rekap sesi Mobile Legends</h3><p>Grafik bintang, menang beruntun, dan sisa bintang menuju target Anda.</p></div>
       <div><h3>Data rank</h3><p>Rank, bintang, menang dan kalah, serta peringkat global, sesuai yang disediakan tiap game.</p></div>
       <div><h3>Saran lawan</h3><p>Daftar pendek berisi hero atau item penangkal di bawah kartu rank.</p></div>
       <div><h3>30 tema kartu</h3><p>Pilih tema siap pakai atau buat sendiri. Pergantian gaya langsung terlihat di OBS.</p></div>
@@ -121,6 +123,7 @@
           <p id="status"></p>
           <button id="refresh">Segarkan sekarang</button>
           <button class="quiet" id="unlink">Putuskan</button>
+          <button class="quiet" id="newsession">Mulai sesi baru</button>
           <p class="note">Selama terhubung, isian yang diisi otomatis terkunci di menu Isi manual. Untuk ganti game atau akun, putuskan dulu.</p>
         </div>
         <form id="auto">
@@ -155,6 +158,7 @@
             <label>Kalah <input name="losses" inputmode="numeric" maxlength="8"></label>
             <label>Hero power <input name="heroPower" maxlength="80"></label>
             <label>Peringkat global <input name="topGlobal" maxlength="80"></label>
+            <label>Target bintang saya <input name="goal" inputmode="numeric" maxlength="8" placeholder="Contoh: 100"></label>
           </div>
           <div class="fields"><label>Catatan <input name="info" maxlength="80"></label></div>
           <div class="actions">
@@ -300,4 +304,4 @@
 <script src="/themes.js?v=5"></script>
 <script src="/layout.js?v=1"></script>
 <script src="/editor.js?v=1"></script>
-<script src="/app.js?v=12"></script>
+<script src="/app.js?v=13"></script>

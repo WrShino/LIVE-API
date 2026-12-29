@@ -151,7 +151,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
 
   const ml = {
     label: 'Mobile Legends',
-    locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'info', ...(api.stats ? ['wins', 'losses'] : []), ...(api.stats && api.heroes ? ['heroPower'] : [])],
+    locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'info', ...(api.stats && api.heroes ? ['heroPower'] : [])],
     every: 10000,
     credit: 'live.mangadx.biz.id. Game data © Moonton.',
     needsCode: true,
@@ -214,6 +214,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return {
         ...recent,
         ...hero,
+        level: p.rank_level, // dipakai menghitung menang/kalah kalau riwayat tidak tersedia
         name: p.name, rank: now.name, rankIcon: now.icon, stars: now.stars, starsMax: now.starsMax, ...record,
         info: `${recent.lastAt !== undefined && record.wins !== '' ? `Season ${sid} · ` : ''}Tertinggi: ${mlRank(p.history_rank_level).name}`,
       };

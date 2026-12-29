@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const FIELDS = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info'];
+const FIELDS = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'goal'];
 let overlays = [], providers = [], current, timer;
 
 function say(text, bad) {
@@ -110,6 +110,8 @@ setInterval(async () => {
   try {
     const next = (await api('/api/v1/overlays')).find((o) => o.id === current.id);
     if (!next || next.id !== current.id) return;
+    // Angka yang belum disentuh ikut diperbarui, supaya Simpan tidak mengembalikan hitungan lama.
+    for (const k of ['wins', 'losses']) if ($('form').elements[k].value === current.data[k]) $('form').elements[k].value = next.data[k];
     current.data = next.data;
     current.source = next.source;
     showSource();
@@ -220,6 +222,7 @@ $('refresh').onclick = run(async () => {
   replace(await api(`/api/v1/overlays/${current.id}/refresh`, 'POST'));
   say(current.source.error || 'Data disegarkan.', !!current.source.error);
 });
+$('newsession').onclick = run(() => save({ sessWin: '', sessLose: '', streak: '', trail: '', form: '' }, 'Sesi baru dimulai.'));
 $('unlink').onclick = run(async () => {
   replace(await api(`/api/v1/overlays/${current.id}/source`, 'DELETE'));
   say('Akun game diputus.');

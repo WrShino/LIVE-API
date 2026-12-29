@@ -117,6 +117,25 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   const card = (provider, result) => applyCard({ game: provider.label, ...(provider.credit && { credit: provider.credit }), ...result });
   const applyCard = (result) => Object.fromEntries(AUTO.filter((k) => k in result).map((k) => [k, String(result[k] ?? '').slice(0, k === 'rankIcon' ? 500 : 80)]));
 
+  // Tanpa data menang/kalah dari sumber: bintang (level) naik = menang, turun = kalah. Satu perubahan dihitung satu match.
+  // shortcut: kalah yang ditahan Star Protection dan match saat overlay tertutup tidak terhitung; pakai riwayat match kalau tersedia lagi.
+  function countStars(result, before, data) {
+    if (result.level === undefined || result.wins !== undefined) return {};
+    const lastAt = String(Math.floor(Date.now() / 1000)); // overlay menampilkan MENANG/KALAH saat angka ini naik
+    if (before === undefined) return { wins: data.wins || '0', losses: data.losses || '0', lastAt };
+    if (result.level === before) return {};
+    const won = result.level > before;
+    const key = won ? 'wins' : 'losses';
+    const trail = (data.trail || '0').split(',');
+    return {
+      [key]: String((+data[key] || 0) + 1), form: ((data.form || '') + (won ? 'M' : 'K')).slice(-5), lastAt,
+      // Rekap sesi live: dipakai overlay untuk grafik bintang dan lencana beruntun.
+      sessWin: String((+data.sessWin || 0) + (won ? 1 : 0)), sessLose: String((+data.sessLose || 0) + (won ? 0 : 1)),
+      streak: String(won ? (+data.streak || 0) + 1 : 0),
+      trail: [...trail, +trail.at(-1) + result.level - before].slice(-16).join(','),
+    };
+  }
+
   const refreshing = new Set();
   async function refresh(row) {
     const { source } = row;
@@ -124,8 +143,13 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     if (!provider?.enabled || refreshing.has(row.id)) return row;
     refreshing.add(row.id);
     try {
-      let changes = {}, error = '';
-      try { changes = card(provider, await provider.load(JSON.parse(box.open(source.params)))); }
+      let changes = {}, error = '', level;
+      try {
+        const result = await provider.load(JSON.parse(box.open(source.params)));
+        level = result.level;
+        // Data dibaca ulang supaya angka yang baru diketik pengguna tidak tertimpa.
+        changes = { ...card(provider, result), ...countStars(result, source.level, (await byId(row.id))?.data || {}) };
+      }
       catch (e) {
         error = e.expose ? e.message : 'Gagal mengambil data.';
         if (!e.expose) app.log.error(`Penyegaran ${source.type} gagal: ${e.message}`);
@@ -134,7 +158,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
       const { affectedRows } = await db.query(
         `UPDATE overlays SET data = JSON_MERGE_PATCH(data, ?), source = JSON_MERGE_PATCH(source, ?), updated_at = UTC_TIMESTAMP(3)
          WHERE id = ? AND JSON_UNQUOTE(JSON_EXTRACT(source, '$.id')) = ?`,
-        [JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error }), row.id, source.id]);
+        [JSON.stringify(changes), JSON.stringify({ checkedAt: Date.now(), error, ...(level !== undefined && { level }) }), row.id, source.id]);
       const next = affectedRows ? await byId(row.id) : undefined;
       if (next) publish(row.id, onScreen(next));
       return next || row;
@@ -219,9 +243,10 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     const { type, ...input } = req.body || {};
     const provider = usable(type);
     const params = await provider.connect(input);
-    const changes = card(provider, await provider.load(params)); // gagal di sini = tidak ada yang tersimpan
+    const result = await provider.load(params); // gagal di sini = tidak ada yang tersimpan
+    const changes = { ...card(provider, result), ...countStars(result, undefined, {}) };
     const blank = Object.fromEntries(AUTO.map((k) => [k, '']));
-    const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '', lane: provider.lane?.(params) || '' };
+    const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '', lane: provider.lane?.(params) || '', level: result.level };
     await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
       [JSON.stringify(source), JSON.stringify({ ...blank, nameAs: '', hidden: '', ...changes }), row.id]);
     const next = await byId(row.id);
