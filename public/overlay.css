@@ -68,3 +68,18 @@ progress { overflow: hidden; }
 /* Polos / latar tembus: tanpa blok, supaya tidak mengotori video. */
 #box.clear { --soft: transparent; --tint: transparent; }
 #box.clear #winbox, #box.clear #losebox { background: none; }
+
+/* Animasi naik/turun bintang dan rank (rankfx.js). Warnanya mengikuti tema kartu. */
+#promo { position: absolute; inset: 0; z-index: 3; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--solid, #161a24); color: var(--fg, #fff); text-align: center; text-shadow: none; }
+#promo[hidden] { display: none; }
+#promo .scene { flex: none; width: 360px; height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+#promo .badge { width: 120px; height: 120px; }
+#promo .badge:empty { display: none; }
+#promo img { width: 100%; height: 100%; object-fit: contain; }
+#promo .fxname { font: 700 40px/44px 'Barlow Condensed', sans-serif; white-space: nowrap; }
+#promo .pips { display: flex; justify-content: center; gap: 6px; font-size: 32px; line-height: 40px; }
+#promo .pip, #promo .count { display: inline-block; }
+#promo .pip { color: rgba(128,128,128,.35); }
+#promo .pip.on, #promo .count { color: #e0a526; }
+#promo .count { font: 700 32px/40px 'Barlow Condensed', sans-serif; }
+#promo .fxlabel { min-height: 22px; font: 600 17px/22px Barlow, sans-serif; opacity: .75; }

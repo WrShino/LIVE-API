@@ -4,7 +4,7 @@ const fastify = require('fastify');
 const authRoutes = require('./auth');
 const { randomToken, sha256, sealer } = require('./security');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
-const { createProviders } = require('./providers');
+const { createProviders, starDelta } = require('./providers');
 const { botRoutes } = require('./discord');
 
 const MAX_OVERLAYS = 5;
@@ -132,7 +132,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
       // Rekap sesi live: dipakai overlay untuk grafik bintang dan lencana beruntun.
       sessWin: String((+data.sessWin || 0) + (won ? 1 : 0)), sessLose: String((+data.sessLose || 0) + (won ? 0 : 1)),
       streak: String(won ? (+data.streak || 0) + 1 : 0),
-      trail: [...trail, +trail.at(-1) + result.level - before].slice(-16).join(','),
+      trail: [...trail, +trail.at(-1) + starDelta(before, result.level)].slice(-16).join(','),
     };
   }
 
@@ -303,6 +303,16 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     if ('rank' in changes && changes.rank !== row.data.rank) changes.rankIcon = '';
     if (changes.rank === '') changes.credit = '';
     return { data: await merge(row.id, changes) };
+  });
+
+  // Simulator animasi: hanya dikirim ke layar, tidak ada yang disimpan.
+  app.post('/api/v1/overlays/:id/test', strict, async (req) => {
+    const row = await ownOverlay(req);
+    const kind = ['starup', 'stardown', 'rankup'].includes(req.body?.kind) ? req.body.kind : 'starup';
+    const data = onScreen(row);
+    const next = kind === 'rankup' && providers.ml.nextRank(data.rank);
+    publish(row.id, { ...data, fx: { kind, ...(next && { rank: next.name, icon: next.icon, max: next.starsMax }) } });
+    return { ok: true };
   });
 
   app.delete('/api/v1/overlays/:id', async (req) => {

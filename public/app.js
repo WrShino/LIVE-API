@@ -298,6 +298,7 @@ $('refresh').onclick = run(async () => {
   replace(await api(`/api/v1/overlays/${current.id}/refresh`, 'POST'));
   say(current.source.error || 'Data disegarkan.', !!current.source.error);
 });
+for (const button of document.querySelectorAll('[data-fx]')) button.onclick = run(() => api(`/api/v1/overlays/${current.id}/test`, 'POST', { kind: button.dataset.fx }));
 $('newsession').onclick = run(() => save({ sessWin: '', sessLose: '', streak: '', trail: '', form: '' }, 'Sesi baru dimulai.'));
 $('unlink').onclick = run(async () => {
   replace(await api(`/api/v1/overlays/${current.id}/source`, 'DELETE'));
