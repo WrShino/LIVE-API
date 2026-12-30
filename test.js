@@ -155,6 +155,9 @@ async function login(app, id) {
   assert.strictEqual((await req('PATCH', `/api/v1/overlays/${mine.id}`, b, { name: 'x' })).statusCode, 404);
   assert.strictEqual((await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { name: 'x' }, 'https://jahat.test')).statusCode, 403);
   assert.strictEqual((await req('PATCH', '/api/v1/overlays/bukan-uuid', a, {})).statusCode, 404);
+  // simulator animasi: hanya pemilik
+  assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/test`, b, { kind: 'rankup' })).statusCode, 404);
+  assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/test`, a, { kind: 'rankup' })).statusCode, 200);
 
   // pembaruan langsung sampai ke overlay
   await app.listen({ port: 0, host: '127.0.0.1' });
@@ -244,6 +247,16 @@ async function login(app, id) {
   assert.deepStrictEqual(await counted(), ['189', '92', 'MK']);
   const sess = (await rankNow()).data;
   assert.deepStrictEqual([sess.sessWin, sess.sessLose, sess.streak, sess.trail], ['1', '1', '0', '0,2,1']);
+  // Legend IV 5/5 menang jadi Legend III 1/5: rekap bertambah satu bintang, begitu juga saat turun lagi.
+  const { starDelta } = require('./src/providers');
+  assert.deepStrictEqual([starDelta(117, 119), starDelta(117, 118), starDelta(112, 110), starDelta(113, 115), starDelta(160, 161), starDelta(4, 5)], [1, 1, -1, 2, 1, 1]);
+  const vm = require('vm'), scope = {};
+  vm.runInNewContext(require('fs').readFileSync('public/rankfx.js', 'utf8') + ';out = rankChange; ladder = LADDER', scope);
+  const card = (rank, stars) => ({ game: 'Mobile Legends', name: 'a', rank, stars, starsMax: '5' });
+  assert.deepStrictEqual([['Legend IV', '5', 'Legend III', '1'], ['Legend III', '1', 'Legend IV', '5'], ['Legend III', '1', 'Legend III', '2'], ['Legend III', '2', 'Legend III', '1'], ['Legend III', '2', 'Legend III', '2']]
+    .map(([a, x, b, y]) => scope.out(card(a, x), card(b, y))?.kind), ['rankup', 'rankdown', 'starup', 'stardown', undefined]);
+  const ml = require('./src/providers').createProviders({}).ml;
+  for (let i = 0; i < scope.ladder.length - 1; i++) assert.strictEqual(ml.nextRank(scope.ladder[i])?.name, scope.ladder[i + 1]);
   statsDown = false;
   assert.deepStrictEqual((await counted()).slice(0, 2), ['188', '91']); // angka dari sumber menang atas hitungan
   await live.body.cancel();

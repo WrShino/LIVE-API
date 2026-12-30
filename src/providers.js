@@ -10,6 +10,14 @@ const RANK_EN = {
   勇士: 'Warrior', 精英: 'Elite', 大师: 'Master', 宗师: 'Grandmaster', 史诗: 'Epic', 传奇: 'Legend',
   神话: 'Mythic', 百战神话: 'Mythical Honor', 荣耀神话: 'Mythical Immortal', 至尊神话: 'Mythical Glory',
 };
+const divisionOf = (level) => RANKS.find((x) => level >= x.rankid_start && level <= x.rankid_end);
+// Selisih bintang antar dua level. Pindah divisi melewati posisi 0 bintang (5/5 menang jadi 1/5), jadi tidak ikut dihitung.
+// Mythic ke atas (level 136+) bintangnya menyambung terus.
+function starDelta(before, after) {
+  const diff = after - before;
+  const crossed = Math.min(before, after) < 136 && divisionOf(before) !== divisionOf(after);
+  return crossed ? Math.sign(diff) * Math.max(1, Math.abs(diff) - 1) : diff;
+}
 const DOTA_MEDAL = ['', 'Herald', 'Guardian', 'Crusader', 'Archon', 'Legend', 'Ancient', 'Divine', 'Immortal'];
 const DAY = 86400000;
 
@@ -118,8 +126,10 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     // NFKC mengubah angka romawi satu karakter jadi huruf biasa. Mythic ke atas tidak punya divisi.
     const name = r ? [RANK_EN[r.bigrank_name] || r.bigrank_name, r.minrank_name?.normalize('NFKC')].filter(Boolean).join(' ') : `Rank level ${level}`;
     // Mythic ke atas (level 136+): bintang dihitung terus. Di bawahnya: bintang dalam satu divisi.
-    const stars = level >= 136 ? level - 136 : r ? level - r.rankid_start : '';
-    const starsMax = level >= 136 ? [25, 50, 100].find((max) => stars < max) : r && r.rankid_end - r.rankid_start;
+    // Bintang penuh per divisi: Warrior 3, Elite dan Master 4, Grandmaster sampai Legend 5.
+    const full = r && (r.bigrank_name === '勇士' ? 3 : r.rankid_end - r.rankid_start);
+    const stars = level >= 136 ? level - 136 : r ? level - (r.rankid_end - full) : '';
+    const starsMax = level >= 136 ? [25, 50, 100].find((max) => stars < max) : full;
     const icon = /^https:\/\/wsrv\.nl\//.test(r?.icon) ? r.icon.slice(0, 500) : '';
     return { name, icon, stars, starsMax: starsMax ?? '' };
   }
@@ -152,7 +162,14 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     return null; // riwayat tidak lengkap: jangan tampilkan angka yang salah
   }
 
+  // Rank satu tingkat di atas nama ini, untuk simulator di dasbor.
+  const nextRank = (name) => {
+    const i = RANKS.findIndex((x) => mlRank(x.rankid_start).name === name);
+    return i >= 0 && RANKS[i + 1] ? mlRank(RANKS[i + 1].rankid_start) : undefined;
+  };
+
   const ml = {
+    nextRank,
     label: 'Mobile Legends',
     locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'info', ...(api.stats && api.heroes ? ['heroPower'] : [])],
     every: 10000,
@@ -649,4 +666,4 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   };
 }
 
-module.exports = { createProviders };
+module.exports = { createProviders, starDelta };

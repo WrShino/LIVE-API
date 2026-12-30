@@ -23,6 +23,7 @@ function applyTheme(s, rankColor) {
   box.style.setProperty('--fg', t.fg);
   box.style.setProperty('--c', t.accent || rankColor);
   box.style.setProperty('--r', t.radius + 'px');
+  for (const [key, value] of [['--solid', t.bg], ['--fg', t.fg]]) $('promo').style.setProperty(key, value); // latar animasi selalu pekat
   box.classList.toggle('nobar', !t.bar);
   box.classList.toggle('icon', t.icon);
   box.classList.toggle('clear', t.opacity < 40);
@@ -53,6 +54,25 @@ function drawSession(s) {
   $('sparkline').setAttribute('points', trail.map((v, i) => `${(i / (trail.length - 1 || 1)) * 100},${22 - ((v - low) / span) * 20}`).join(' '));
 }
 
+// Contoh untuk tombol coba di dasbor, disusun dari isi kartu sekarang.
+function demoChange(s) {
+  const { kind, rank, icon, max: nextMax } = s.fx;
+  const max = +s.starsMax || 5, stars = parseInt(s.stars, 10) || 0;
+  const from = kind === 'starup' ? Math.min(stars, max - 1) : kind === 'stardown' ? Math.max(stars, 1) : max - 1;
+  const to = kind === 'starup' ? from + 1 : kind === 'stardown' ? from - 1 : 1;
+  const now = s.rank || 'Legend I';
+  return { kind, from, to, oldMax: max, max: kind === 'rankup' ? nextMax || max : max, oldRank: now, oldIcon: s.rankIcon,
+    rank: kind === 'rankup' ? rank || LADDER[LADDER.indexOf(now) + 1] || now : now, icon: icon || s.rankIcon };
+}
+
+let fxWait;
+function celebrate(s, newMatch) {
+  const fx = s.fx ? demoChange(s) : rankChange(prev, s);
+  if (!fx) return;
+  clearTimeout(fxWait); // pergantian beruntun: yang terbaru menang
+  fxWait = setTimeout(() => playFx(fx), newMatch ? 1500 : 0); // MENANG/KALAH tampil dulu
+}
+
 function render(s) {
   s.name = s.hideName ? '' : s.nameAs || s.name; // nama pilihan pengguna menang atas nama dari game
   for (const k of ['game', 'name', 'rank', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'credit', 'last', 'today']) {
@@ -60,7 +80,8 @@ function render(s) {
   }
   $('form').replaceChildren(...[...(s.form || '')].map((r) => Object.assign(document.createElement('i'), { className: r, textContent: r })));
   // Match baru: tampilkan MENANG atau KALAH selama 4 detik.
-  if (prev && prev.name === s.name && +prev.lastAt && +s.lastAt > +prev.lastAt) showResult(s.form.endsWith('M'));
+  const newMatch = !!(prev && prev.name === s.name && +prev.lastAt && +s.lastAt > +prev.lastAt);
+  if (newMatch) showResult(s.form.endsWith('M'));
   $('icon').hidden = !s.rankIcon;
   if (s.rankIcon) $('icon').src = s.rankIcon;
   const rankColor = (COLORS.find(([re]) => re.test(s.rank)) || [, '#7fcabf'])[1];
@@ -83,25 +104,23 @@ function render(s) {
   custom = s.layout;
   $('stage').hidden = !custom || $('box').hidden;
   const home = custom ? $('stage') : $('box');
-  if ($('banner').parentNode !== home) home.prepend($('banner'));
+  if ($('banner').parentNode !== home) home.prepend($('banner'), $('promo'));
   if (custom) {
     drawLayout($('items'), custom, s, rankColor, $('card').hidden);
     $('box').hidden = true;
+    celebrate(s, newMatch);
     prev = s;
     return fit();
   }
 
-  // Ganti rank atau divisi: bintang mulai dari hitungan lain, jadi nama rank saja yang dianimasikan.
   if (prev && prev.name === s.name) {
-    if (prev.rank !== s.rank) {
-      $('rank').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 600 });
-    } else {
-      const diff = parseInt(s.stars, 10) - parseInt(prev.stars, 10);
-      if (diff) animateStars(diff);
-    }
+    const diff = parseInt(s.stars, 10) - parseInt(prev.stars, 10);
+    if (prev.rank !== s.rank) $('rank').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 600 });
+    else if (diff) animateStars(diff);
   }
-  prev = s;
   fit();
+  celebrate(s, newMatch);
+  prev = s;
 }
 
 // Kartu digambar selebar 400px (atau selebar susunan) lalu diskalakan mengikuti ukuran sumber Browser di OBS.
