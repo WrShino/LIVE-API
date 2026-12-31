@@ -83,3 +83,6 @@ progress { overflow: hidden; }
 #promo .pip.on, #promo .count { color: #e0a526; }
 #promo .count { font: 700 32px/40px 'Barlow Condensed', sans-serif; }
 #promo .fxlabel { min-height: 22px; font: 600 17px/22px Barlow, sans-serif; opacity: .75; }
+#frame { position: relative; overflow: hidden; transform-origin: top left; }
+#frame iframe { display: block; border: 0; }
+#frame > #banner { position: absolute; inset: 0; }

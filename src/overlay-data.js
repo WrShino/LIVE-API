@@ -2,6 +2,7 @@ const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'he
 const THEMES = [...require('../public/themes.js').map((t) => t[0]), 'custom'];
 const { cleanLayout } = require('../public/layout.js');
 const { checkChannel, FIELDS: CHAT } = require('./chat');
+const { cleanCustom } = require('../public/custom.js');
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (v, max, d) => (Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.round(+v))) : d);
 
@@ -17,7 +18,7 @@ function cleanStyle(s) {
     icon: s.icon === true,
   };
 }
-const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ''])), counters: [], theme: 'neon', rankIcon: '', credit: '' };
+const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ''])), counters: [], theme: 'neon', rankIcon: '', credit: '', custom: null };
 // Field yang berasal dari sumber otomatis; dikosongkan saat menghubungkan akun.
 const AUTO = ['game', 'name', 'rank', 'rankIcon', 'credit', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'form', 'last', 'today', 'lastAt', 'sessWin', 'sessLose', 'streak', 'trail'];
 
@@ -32,6 +33,8 @@ function applyPatch(data, patch) {
   // null = kembali ke tema biasa.
   if (patch.layout === null) next.layout = null;
   else if (typeof patch.layout === 'object') next.layout = cleanLayout(patch.layout);
+  if (patch.custom === null) next.custom = null;
+  else if (typeof patch.custom === 'object') next.custom = cleanCustom(patch.custom);
   return next;
 }
 
