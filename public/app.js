@@ -43,8 +43,28 @@ for (const [id, name, bg, fg, accent] of [...THEMES, ['custom', 'Buat sendiri', 
 }
 const custom = (k) => $('custom').querySelector(`[name=${k}]`);
 
+// Status server, respon browser ini, dan respon overlay yang sedang terbuka.
+async function health() {
+  if (document.hidden || !current) return;
+  const overlay = current, start = performance.now();
+  let level = 'putus', text = 'Server tidak tersambung';
+  try {
+    const s = await api(`/api/v1/overlays/${overlay.id}/status`);
+    const mine = Math.round(performance.now() - start);
+    const obs = !s.overlay ? 'belum terbuka' : s.overlay.ms === null ? 'terbuka' : `${s.overlay.ms} ms`;
+    level = s.server;
+    text = `Server ${s.server} · Respon Anda ${mine} ms · Overlay ${obs}`;
+  } catch (e) { if (e.status === 401) return; }
+  if (overlay !== current) return;
+  $('health').dataset.level = level;
+  $('health').textContent = text;
+}
+setInterval(health, 10000);
+
 function show(overlay) {
+  if (current?.id !== overlay.id) $('health').textContent = '';
   current = overlay;
+  health();
   $('url').value = overlay.url;
   $('preview').src = new URL(overlay.url).pathname;
   for (const k of ['chatYoutube', 'chatTiktok', 'chatTwitch']) $('chatform').elements[k].value = overlay.data[k] || '';
