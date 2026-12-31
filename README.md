@@ -53,6 +53,28 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 Coba di komputer sendiri: salin `.env.example` jadi `.env`, hapus baris `BASE_URL`, `DOMAIN`, `APP_SECRET`,
 isi kunci yang dimiliki, lalu jalankan `MULAI.bat`.
 
+### Live chat
+
+Menu **Live chat** memberi alamat kedua (`/o/<token>/chat`) untuk sumber Browser OBS. Sambungan dibuat hanya saat halaman itu terbuka.
+
+| Platform | Cara | Syarat |
+| --- | --- | --- |
+| YouTube | membaca halaman live (tidak resmi) | tidak perlu kunci; live harus publik |
+| Twitch | IRC resmi, anonim | tidak perlu kunci |
+| TikTok (premium) | Chromium tanpa layar di server membuka halaman live (tidak resmi, `src/tiktok.js`) | pasang sekali: `npx playwright-core install --with-deps chromium`; tanpa kunci, maksimal 3 live serentak |
+| TikTok (lainnya) | [Euler Stream](https://www.eulerstream.com) (pihak ketiga, tidak resmi) | pengguna mengisi API key sendiri |
+
+Facebook dan Kick belum didukung.
+
+**Tutorial key Euler Stream (akun non-premium):**
+
+1. Daftar gratis di https://www.eulerstream.com/register (email atau akun sosial).
+2. Buka https://www.eulerstream.com/dashboard, buat API key, lalu salin. Key hanya tampil utuh sekali.
+3. Di menu **Live chat**, tempel key di kolom API key, klik **Simpan key**.
+4. Isi nama pengguna TikTok, klik **Sambungkan**. Chat masuk saat Anda sedang live.
+
+Paket gratis (Desember 2026): 1.500 request per hari dan 25 sambungan live serentak; cek https://www.eulerstream.com/pricing.
+
 ### Mobile Legends
 
 Alamat endpoint Moonton tidak disertakan. Ambil dari akun sendiri:

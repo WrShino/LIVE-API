@@ -47,6 +47,9 @@ function show(overlay) {
   current = overlay;
   $('url').value = overlay.url;
   $('preview').src = new URL(overlay.url).pathname;
+  for (const k of ['chatYoutube', 'chatTiktok', 'chatTwitch']) $('chatform').elements[k].value = overlay.data[k] || '';
+  $('chaturl').value = overlay.url + '/chat';
+  chatPreview();
   for (const k of FIELDS) $('form').elements[k].value = overlay.data[k];
   $('form').elements.name.value = overlay.data.nameAs || overlay.data.name;
   $('form').elements.hideName.checked = !!overlay.data.hideName;
@@ -66,6 +69,12 @@ function show(overlay) {
   editorShow(overlay);
 }
 
+// Pratinjau chat hanya dimuat saat tabnya dibuka, supaya server tidak menyambung ke platform tanpa perlu.
+function chatPreview() {
+  const src = current && location.pathname === '/chat' ? new URL(current.url).pathname + '/chat?pratinjau=1' : 'about:blank';
+  if ($('chatpreview').getAttribute('src') !== src) $('chatpreview').src = src;
+}
+
 function showEmpty() {
   const d = current.data;
   $('empty').hidden = !!((!d.hidden && (d.name || d.rank)) || d.counters.length);
@@ -83,6 +92,7 @@ function route() {
     else a.removeAttribute('aria-current');
   }
   document.title = `${document.querySelector(`[data-page="${path}"] h1`).textContent} | Overlay Game`;
+  chatPreview();
 }
 
 function showSource() {
@@ -299,6 +309,30 @@ $('refresh').onclick = run(async () => {
   say(current.source.error || 'Data disegarkan.', !!current.source.error);
 });
 for (const button of document.querySelectorAll('[data-fx]')) button.onclick = run(() => api(`/api/v1/overlays/${current.id}/test`, 'POST', { kind: button.dataset.fx }));
+$('chatform').onsubmit = run(() => save(Object.fromEntries(new FormData($('chatform'))), 'Kanal chat disimpan.'));
+$('chattest').onclick = run(() => api(`/api/v1/overlays/${current.id}/chat/test`, 'POST'));
+$('chatcopy').onclick = run(async () => {
+  try { await navigator.clipboard.writeText($('chaturl').value); say('Alamat chat disalin.'); }
+  catch { $('chaturl').type = 'text'; $('chaturl').select(); say('Tekan Ctrl+C untuk menyalin.'); }
+});
+// Premium memakai pembaca server, jadi form key disembunyikan.
+function eulerForm(premium, saved) {
+  $('eulerform').hidden = premium;
+  $('eulerdelete').hidden = !saved;
+  $('eulerform').elements.key.value = '';
+  $('eulerform').elements.key.placeholder = saved ? 'Tersimpan. Isi untuk mengganti.' : 'Tempel API key di sini';
+}
+const saveKey = async (key) => {
+  const { eulerKey } = await api('/api/v1/me/euler-key', 'PUT', { key });
+  eulerForm(false, eulerKey);
+  say(eulerKey ? 'Key disimpan.' : 'Key dihapus.');
+};
+$('eulerform').onsubmit = run(() => {
+  const key = $('eulerform').elements.key.value.trim();
+  if (!key) throw new Error('Tempel API key dulu.');
+  return saveKey(key);
+});
+$('eulerdelete').onclick = run(() => saveKey(''));
 $('newsession').onclick = run(() => save({ sessWin: '', sessLose: '', streak: '', trail: '', form: '' }, 'Sesi baru dimulai.'));
 $('unlink').onclick = run(async () => {
   replace(await api(`/api/v1/overlays/${current.id}/source`, 'DELETE'));
@@ -359,6 +393,7 @@ run(async () => {
   $('who').textContent = me.name;
   myId = me.id;
   editorAccount(me);
+  eulerForm(me.premium, me.eulerKey);
   providers = await api('/api/v1/providers');
   $('ptype').replaceChildren(...providers.map((p, i) => {
     const label = document.createElement('label');
