@@ -5,6 +5,7 @@ const authRoutes = require('./auth');
 const { randomToken, sha256, sealer } = require('./security');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
 const { createProviders, starDelta } = require('./providers');
+const { createChat } = require('./chat');
 const { botRoutes } = require('./discord');
 
 const MAX_OVERLAYS = 5;
@@ -12,7 +13,7 @@ const MAX_VIEWERS = 5; // koneksi serentak per overlay
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode, expose: true });
 
-async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }) {
+async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = globalThis.WebSocket, tiktok, logger = false }) {
   const app = fastify({ logger, bodyLimit: 10_000, trustProxy: config.trustProxy }); // log level warn: URL overlay rahasia tidak ikut tercatat
   const box = sealer(config.secret);
   const premium = (userId) => !!config.premiumIds?.includes(userId);
@@ -20,6 +21,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   const onScreen = (row) => ({ ...EMPTY, ...row?.data, ...(!premium(row?.user_id) && { layout: null }) });
   // Siaran dalam satu proses. shortcut: satu server saja; pindah ke Redis pub/sub saat server web ditambah.
   const listeners = new Map(); // overlayId -> Set<response>
+
+  const chat = createChat({ fetch, WebSocket, tiktok });
 
   await app.register(require('@fastify/cookie'));
   await app.register(require('@fastify/rate-limit'), { max: 300, timeWindow: '1 minute' });
@@ -50,7 +53,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
 
   authRoutes(app, { db, config, fetch });
   if (config.discordPublicKey) await app.register(botRoutes, { db, config, box });
-  for (const page of ['otomatis', 'manual', 'saran', 'tampilan', 'obs', 'akun']) {
+  for (const page of ['otomatis', 'manual', 'saran', 'chat', 'tampilan', 'obs', 'akun']) {
     app.get(`/${page}`, (req, reply) => reply.sendFile('index.html'));
   }
   // Di luar public/ supaya templat mentahnya tidak ikut disajikan. Kontak dari CONTACT di .env.
@@ -267,14 +270,33 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     return view(await refresh(row));
   });
 
-  const drop = (id) => { for (const res of listeners.get(id) || []) res.end(); listeners.delete(id); };
+  const drop = (id) => { for (const res of listeners.get(id) || []) res.end(); listeners.delete(id); chat.drop(id); };
   const send = (res, data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
 
   app.get('/health', async () => { await db.query('SELECT 1'); return { ok: true }; });
 
+  const eulerKey = async (userId) => {
+    const [row] = await db.query('SELECT key_enc FROM euler_keys WHERE user_id = ?', [userId]);
+    return row ? box.open(row.key_enc) : '';
+  };
+  const chatAuth = async (userId) => (premium(userId) ? { premium: true } : { premium: false, eulerKey: await eulerKey(userId) });
+
   app.get('/api/v1/me', async (req) => {
     const { id, name } = await userOf(req);
-    return { id, name, premium: premium(id) };
+    return { id, name, premium: premium(id), eulerKey: !!(await eulerKey(id)) };
+  });
+
+  // Key tidak pernah dikirim balik ke browser; isian kosong = hapus.
+  app.put('/api/v1/me/euler-key', strict, async (req) => {
+    const user = await userOf(req);
+    const key = String(req.body?.key ?? '').trim();
+    if (key && !/^[!-~]{10,300}$/.test(key)) throw fail(400, 'API key tidak dikenali. Salin utuh dari dasbor Euler Stream.');
+    if (key) await db.query('REPLACE INTO euler_keys (user_id, key_enc) VALUES (?, ?)', [user.id, box.seal(key)]);
+    else await db.query('DELETE FROM euler_keys WHERE user_id = ?', [user.id]);
+    const auth = await chatAuth(user.id);
+    const rows = await db.query('SELECT id FROM overlays WHERE user_id = ?', [user.id]);
+    rows.forEach((r) => chat.update(r.id, undefined, auth));
+    return { eulerKey: !!key };
   });
 
   app.delete('/api/v1/me', async (req, reply) => {
@@ -302,7 +324,9 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     for (const k of providers[row.source?.type]?.locks || []) delete changes[k];
     if ('rank' in changes && changes.rank !== row.data.rank) changes.rankIcon = '';
     if (changes.rank === '') changes.credit = '';
-    return { data: await merge(row.id, changes) };
+    const data = await merge(row.id, changes);
+    chat.update(row.id, data); // kanal chat diganti = sambung ulang
+    return { data };
   });
 
   // Simulator animasi: hanya dikirim ke layar, tidak ada yang disimpan.
@@ -331,8 +355,9 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
   });
 
   // Nomor versi berganti tiap server dijalankan ulang, jadi CSS/JS lama tidak dipakai lagi.
-  const overlayHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'overlay.html'), 'utf8')
-    .replace(/\.(css|js)(\?v=[^"]*)?"/g, `.$1?v=${Date.now()}"`);
+  const version = Date.now();
+  const page = (name) => require('fs').readFileSync(path.join(__dirname, '..', 'public', name), 'utf8').replace(/\.(css|js)(\?v=[^"]*)?"/g, `.$1?v=${version}"`);
+  const overlayHtml = page('overlay.html'), chatHtml = page('chat.html');
   app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').type('text/html').send(overlayHtml));
 
   app.get('/o/:token/events', async (req, reply) => {
@@ -355,7 +380,28 @@ async function buildApp({ db, config, fetch = globalThis.fetch, logger = false }
     });
   });
 
-  app.addHook('preClose', async () => [...listeners.keys()].forEach(drop));
+  app.get('/o/:token/chat', async (req, reply) => reply.header('Cache-Control', 'no-store').type('text/html').send(chatHtml));
+
+  app.get('/o/:token/chat/events', async (req, reply) => {
+    const [row] = await db.query('SELECT id, user_id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
+    if (!row) throw fail(404, 'Alamat overlay tidak berlaku.');
+    const auth = await chatAuth(row.user_id);
+    if (chat.size(row.id) >= MAX_VIEWERS) throw fail(429, 'Chat ini dibuka di terlalu banyak tempat.');
+    if (reply.raw.destroyed) return reply;
+    reply.hijack();
+    reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    reply.raw.write('retry: 3000\n\n');
+    chat.join(row.id, row.data, reply.raw, auth);
+    const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25000);
+    reply.raw.on('close', () => { clearInterval(ping); chat.leave(row.id, reply.raw); });
+  });
+
+  app.post('/api/v1/overlays/:id/chat/test', strict, async (req) => {
+    chat.sample((await ownOverlay(req)).id);
+    return { ok: true };
+  });
+
+  app.addHook('preClose', async () => { [...listeners.keys()].forEach(drop); chat.close(); });
   return app;
 }
 

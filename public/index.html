@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=12">
+<link rel="stylesheet" href="/app.css?v=14">
 <link rel="stylesheet" href="/layout.css?v=3">
 <link rel="icon" href="data:,">
 
@@ -109,6 +109,7 @@
     <a href="/otomatis">Rank otomatis</a>
     <a href="/manual">Isi manual</a>
     <a href="/saran">Saran lawan</a>
+    <a href="/chat">Live chat</a>
     <a href="/tampilan">Tampilan</a>
     <a href="/obs">Pasang di OBS</a>
     <a href="/akun">Akun</a>
@@ -180,6 +181,34 @@
           <button id="cshow">Tampilkan saran</button>
           <button class="quiet" id="chide">Sembunyikan</button>
         </div>
+      </section>
+
+      <section data-page="/chat">
+        <h1>Live chat</h1>
+        <p class="lead">Chat YouTube, TikTok, dan Twitch dalam satu kotak di layar. Isi yang Anda pakai saja.</p>
+        <form id="chatform">
+          <div class="fields">
+            <label>YouTube <input name="chatYoutube" maxlength="80" placeholder="@kanalAnda atau alamat video live"></label>
+            <label>TikTok <input name="chatTiktok" maxlength="80" placeholder="@namapengguna"></label>
+            <label>Twitch <input name="chatTwitch" maxlength="80" placeholder="namakanal"></label>
+          </div>
+          <div class="actions"><button>Sambungkan</button><button type="button" class="quiet" id="chattest">Coba pesan</button></div>
+        </form>
+        <form id="eulerform" hidden>
+          <h2>Chat TikTok: API key Euler Stream</h2>
+          <ol class="note">
+            <li>Daftar gratis di <a href="https://www.eulerstream.com/register" target="_blank" rel="noopener">eulerstream.com/register</a> (email atau akun sosial).</li>
+            <li>Buka <a href="https://www.eulerstream.com/dashboard" target="_blank" rel="noopener">dashboard</a>, buat API key, lalu salin. Key hanya tampil utuh sekali.</li>
+            <li>Tempel di bawah, klik Simpan key, lalu isi nama pengguna TikTok di atas.</li>
+          </ol>
+          <div class="fields"><label>API key <input name="key" type="password" maxlength="300" autocomplete="off"></label></div>
+          <div class="actions"><button>Simpan key</button><button type="button" class="quiet" id="eulerdelete" hidden>Hapus key</button></div>
+        </form>
+        <iframe id="chatpreview" title="Pratinjau chat"></iframe>
+        <p class="note">Di OBS, tambahkan sumber <b>Browser</b> baru dengan alamat chat ini. Width 400, Height 600.</p>
+        <div class="fields"><label>Alamat chat <input id="chaturl" type="password" readonly></label></div>
+        <div class="actions"><button type="button" id="chatcopy">Salin alamat chat</button></div>
+        <p class="note">Sambungan YouTube dan TikTok tidak resmi, jadi bisa berhenti kalau platformnya berubah.</p>
       </section>
 
       <section data-page="/tampilan">
@@ -306,4 +335,4 @@
 <script src="/themes.js?v=6"></script>
 <script src="/layout.js?v=2"></script>
 <script src="/editor.js?v=2"></script>
-<script src="/app.js?v=15"></script>
+<script src="/app.js?v=19"></script>

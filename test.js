@@ -135,7 +135,7 @@ async function login(app, id) {
   const databaseUrl = process.env.TEST_DATABASE_URL || 'mysql://overlay:overlay@127.0.0.1:3306/overlay_test';
   assert(new URL(databaseUrl).pathname.endsWith('_test'), 'TEST_DATABASE_URL harus database berakhiran _test');
   const wipe = await openDb({ databaseUrl });
-  for (const table of ['sessions', 'overlays', 'users']) await wipe.query(`DROP TABLE ${table}`);
+  for (const table of ['sessions', 'overlays', 'euler_keys', 'users']) await wipe.query(`DROP TABLE ${table}`);
   await wipe.close();
   const db = await openDb({ databaseUrl });
   const app = await buildApp({ db, config, fetch: fakeFetch });
@@ -282,6 +282,18 @@ async function login(app, id) {
   const account = (await app.inject({ url: '/api/v1/me', cookies: a })).json();
   assert.strictEqual(account.premium, false);
   assert.strictEqual((await patchLayout(layout)).statusCode, 403);
+  // Key Euler milik pengguna: tersimpan terenkripsi, tidak pernah dikirim balik.
+  const secretKey = 'euler_rahasia_123';
+  const putKey = (key) => req('PUT', '/api/v1/me/euler-key', a, { key });
+  assert.strictEqual((await putKey('pendek')).statusCode, 400);
+  assert.deepStrictEqual((await putKey(secretKey)).json(), { eulerKey: true });
+  const who = await req('GET', '/api/v1/me', a);
+  assert(who.json().eulerKey && !who.body.includes(secretKey));
+  assert(!(await req('GET', '/api/v1/overlays', a)).body.includes(secretKey));
+  assert(!(await db.query('SELECT key_enc FROM euler_keys'))[0].key_enc.includes(secretKey));
+  assert.deepStrictEqual((await putKey('')).json(), { eulerKey: false });
+  await putKey(secretKey); // dibiarkan: harus ikut terhapus bersama akun
+
   config.premiumIds = [account.id];
   const saved = (await patchLayout(layout)).json().data.layout;
   assert.deepStrictEqual([saved.w, saved.bg, saved.items.length, saved.items[0].color, saved.items[0].font, saved.items[1].t, saved.items[1].text.length],
@@ -366,9 +378,17 @@ async function login(app, id) {
   await registerCommands({ id: '1', secret: 's' }, async (url, opts) => { sent.push([url, opts.method]); return Response.json({ access_token: 't' }); });
   assert.deepStrictEqual(sent.map((c) => c[1]), ['POST', 'PUT']);
 
+  // live chat: halaman, pengecekan nama kanal
+  assert.strictEqual((await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { chatYoutube: 'https://jahat.test/x' })).statusCode, 400);
+  assert.strictEqual((await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { chatTwitch: 'kanal_saya' })).statusCode, 200);
+  assert.strictEqual((await app.inject('/o/palsu/chat/events')).statusCode, 404);
+  assert.strictEqual((await app.inject('/o/palsu/chat')).statusCode, 200);
+  await chatTests();
+
   assert.strictEqual((await req('DELETE', '/api/v1/me', a)).statusCode, 200);
   assert.strictEqual((await app.inject({ url: '/api/v1/me', cookies: a })).statusCode, 401);
   assert.strictEqual((await db.query('SELECT count(*) AS n FROM overlays'))[0].n, 0);
+  assert.strictEqual((await db.query('SELECT count(*) AS n FROM euler_keys'))[0].n, 0);
 
   for (const url of ['/', '/otomatis', '/obs', '/akun', '/fonts.css', '/fonts/barlow-latin-400-normal.woff2', '/app.js', '/app.css', '/overlay.js', '/overlay.css', '/health', new URL(next.url).pathname]) {
     assert.strictEqual((await app.inject(url)).statusCode, 200, url);
@@ -378,3 +398,114 @@ async function login(app, id) {
   await db.close();
   console.log('Semua tes lulus');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+async function chatTests() {
+  const { createChat, CHANNELS, twitchLine, youtubePage, youtubeChat } = require('./src/chat');
+
+  // Hanya alamat YouTube yang kita susun sendiri.
+  assert.deepStrictEqual(['@Arxy', 'arxy', 'youtube.com/@Arxy/live', 'https://youtu.be/abcdefghij1', 'https://www.youtube.com/watch?v=abcdefghij1&t=2', 'https://jahat.test/@x', 'youtube.com', '@x/../y']
+    .map(CHANNELS.youtube), ['https://www.youtube.com/@Arxy/live', 'https://www.youtube.com/@arxy/live', 'https://www.youtube.com/@Arxy/live',
+    'https://www.youtube.com/watch?v=abcdefghij1', 'https://www.youtube.com/watch?v=abcdefghij1', '', '', '']);
+  assert.deepStrictEqual([CHANNELS.tiktok('https://www.tiktok.com/@a.b_c/live'), CHANNELS.tiktok('a&x=1'), CHANNELS.twitch('twitch.tv/Arxy'), CHANNELS.twitch('a b\r\nQUIT')], ['a.b_c', '', 'arxy', '']);
+
+  assert.deepStrictEqual(twitchLine('@color=#FF0000;display-name=Budi;id=9 :budi!budi@x.tmi.twitch.tv PRIVMSG #arxy :halo :)'), { id: '9', name: 'Budi', text: 'halo :)', color: '#FF0000' });
+  assert.strictEqual(twitchLine(':tmi.twitch.tv 001 justinfan1 :Welcome'), null);
+  const html = '"INNERTUBE_API_KEY":"k1","INNERTUBE_CLIENT_VERSION":"2.1","liveChatRenderer":{"continuations":[{"reloadContinuationData":{"continuation":"c1"}}]}';
+  assert.deepStrictEqual(youtubePage(html), { key: 'k1', version: '2.1', continuation: 'c1' });
+  assert.strictEqual(youtubePage(html + '"isReplay":true'), null);
+  const answer = { continuationContents: { liveChatContinuation: { continuations: [{ timedContinuationData: { continuation: 'c2', timeoutMs: 100 } }], actions: [
+    { addChatItemAction: { item: { liveChatTextMessageRenderer: { id: 'y1', authorName: { simpleText: 'Ani' }, message: { runs: [{ text: 'hai ' }, { emoji: { emojiId: '🔥' } }] } } } } }, { other: {} }] } } };
+  assert.deepStrictEqual(youtubeChat(answer), { messages: [{ id: 'y1', name: 'Ani', text: 'hai 🔥' }], continuation: 'c2', wait: 2000 });
+
+  // Sambungan hidup selama ada penonton, dipakai bersama, dan putus begitu yang terakhir pergi.
+  const sockets = [];
+  class FakeSocket {
+    constructor(url) { this.url = url; this.on = {}; this.sent = []; sockets.push(this); }
+    addEventListener(type, fn) { this.on[type] = fn; }
+    send(line) { this.sent.push(line); }
+    close() { this.closed = true; }
+  }
+  const asked = [];
+  let tiktokUser, tiktokStopped = false;
+  const tiktok = (user) => { tiktokUser = user; return () => { tiktokStopped = true; }; };
+  const fetch = async (url) => { asked.push(url); return url.includes('get_live_chat') ? Response.json(answer) : new Response(html); };
+  const hub = createChat({ fetch, WebSocket: FakeSocket, tiktok });
+  const events = [];
+  const viewer = () => ({ write: (line) => events.push(JSON.parse(line.slice(6))), end: () => {} });
+  const [first, second] = [viewer(), viewer()];
+  const channels = { chatYoutube: '@arxy', chatTiktok: '@arxy', chatTwitch: 'arxy' };
+  hub.join('o1', channels, first, { premium: true });
+  hub.join('o1', channels, second, { premium: true });
+  assert.strictEqual(sockets.length, 1);
+  assert.strictEqual(tiktokUser, 'arxy');
+  await new Promise((done) => setTimeout(done, 50));
+  assert(events.some((e) => e.msg?.name === 'Ani'));
+  const twitch = sockets.find((ws) => ws.url.includes('twitch'));
+  twitch.on.open();
+  assert(twitch.sent.includes('JOIN #arxy'));
+  twitch.on.message({ data: 'PING :tmi.twitch.tv\r\n@display-name=Budi;id=9 :budi!b@x PRIVMSG #arxy :halo\r\n' });
+  assert(twitch.sent.at(-1).startsWith('PONG'));
+  assert(events.some((e) => e.msg?.text === 'halo'));
+  hub.leave('o1', first);
+  assert(!twitch.closed);
+  hub.leave('o1', second);
+  assert(twitch.closed);
+  assert(tiktokStopped);
+  assert.strictEqual(hub.size('o1'), 0);
+
+  // Bukan premium: tanpa key tidak ada sambungan; dengan key lewat Euler, bukan browser server.
+  tiktokUser = '';
+  sockets.length = events.length = 0;
+  hub.join('o2', { chatTiktok: '@arxy' }, viewer(), { premium: false, eulerKey: '' });
+  assert.strictEqual(sockets.length, 0);
+  assert(events.some((e) => /API key/.test(e.status?.tiktok)));
+  hub.update('o2', undefined, { premium: false, eulerKey: 'kunci&rahasia' });
+  assert.strictEqual(sockets[0].url, 'wss://ws.eulerstream.com?uniqueId=arxy&apiKey=kunci%26rahasia');
+  sockets[0].on.message({ data: JSON.stringify({ messages: [{ type: 'WebcastChatMessage', data: { common: { msgId: 'e1' }, user: { nickname: 'Dodi' }, comment: 'lewat euler' } }, { type: 'WebcastLikeMessage', data: {} }] }) });
+  assert(events.some((e) => e.msg?.name === 'Dodi' && e.msg.text === 'lewat euler'));
+  sockets[0].on.close({ code: 4401 });
+  assert(events.some((e) => /ditolak/.test(e.status?.tiktok)));
+  assert(!JSON.stringify(events).includes('rahasia'));
+  assert.strictEqual(tiktokUser, '');
+  hub.update('o2', { chatTiktok: '@arxy' }); // tidak ada yang berubah: tidak sambung ulang
+  assert(!sockets[0].closed);
+  hub.drop('o2');
+  assert(sockets[0].closed);
+  await tiktokTests();
+  hub.close();
+}
+
+async function tiktokTests() {
+  const { createTikTok, chatFromResult, chatFromFrame } = require('./src/tiktok');
+  // Pembuat protobuf kecil: [nomor field, teks/Buffer atau angka].
+  const varint = (n) => { const out = []; for (n = BigInt(n); n > 127n; n >>= 7n) out.push(Number(n & 127n) | 128); return Buffer.from([...out, Number(n)]); };
+  const pb = (...list) => Buffer.concat(list.flatMap(([no, v]) => (typeof v === 'number' || typeof v === 'bigint'
+    ? [varint(no * 8), varint(v)] : [varint(no * 8 + 2), varint(Buffer.byteLength(v)), Buffer.from(v)])));
+  const chat = pb([1, pb([2, 7000000000000000001n])], [2, pb([1, 5], [3, 'Cici 🔥'], [38, 'cici'])], [3, 'gas terus']);
+  const result = pb([1, pb([1, 'WebcastLikeMessage'], [2, 'x'])], [1, pb([1, 'WebcastChatMessage'], [2, chat])]);
+  const expected = [{ id: '7000000000000000001', name: 'Cici 🔥', text: 'gas terus' }];
+  assert.deepStrictEqual(chatFromResult(result), expected);
+  const frame = (type, body) => pb([2, 1], [6, 'pb'], [7, type], [8, body]);
+  assert.deepStrictEqual(chatFromFrame(frame('msg', require('zlib').gzipSync(result))), expected);
+  assert.deepStrictEqual(chatFromFrame(frame('hb', 'x')), []);
+  assert.throws(() => chatFromResult(Buffer.from([0x0a, 0x7f, 1])));
+
+  // Browser tiruan: bingkai dari WebSocket halaman sampai jadi pesan, lalu semuanya ditutup.
+  const log = [];
+  let onSocket;
+  const page = { route: async () => {}, on: (type, fn) => { if (type === 'websocket') onSocket = fn; }, goto: async (url) => log.push(url), $: async () => null };
+  const context = { newPage: async () => page, close: async () => log.push('tutup halaman') };
+  const watch = createTikTok({ max: 1, launch: async () => ({ newContext: async () => context, close: async () => log.push('tutup browser') }) });
+  const got = [], states = [];
+  const stop = watch('arxy', (m) => got.push(m), (s) => states.push(s));
+  watch('lain', () => {}, (s) => states.push(s))();
+  await new Promise((done) => setTimeout(done, 20));
+  let onFrame;
+  onSocket({ url: () => 'wss://webcast.tiktok.com/webcast/im/ws_proxy', on: (type, fn) => { onFrame = fn; } });
+  onFrame({ payload: frame('msg', result) });
+  assert.deepStrictEqual(got, expected);
+  assert.deepStrictEqual(states, ['server sedang penuh untuk TikTok', 'tersambung']);
+  stop();
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepStrictEqual(log, ['https://www.tiktok.com/@arxy/live', 'tutup halaman', 'tutup browser']);
+}

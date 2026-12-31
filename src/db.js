@@ -26,6 +26,12 @@ const SCHEMA = [
     updated_at datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
   )`,
+  // API key milik pengguna, terenkripsi. Tabel terpisah supaya database lama tidak perlu diubah.
+  `CREATE TABLE IF NOT EXISTS euler_keys (
+    user_id char(36) PRIMARY KEY,
+    key_enc text NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  )`,
 ];
 
 // MariaDB mengembalikan kolom JSON sebagai teks, MySQL sebagai objek.

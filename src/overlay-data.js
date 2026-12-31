@@ -1,6 +1,7 @@
-const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'form', 'last', 'today', 'lastAt', 'nameAs', 'hideName', 'hidden', 'goal', 'sessWin', 'sessLose', 'streak', 'trail'];
+const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'form', 'last', 'today', 'lastAt', 'nameAs', 'hideName', 'hidden', 'goal', 'sessWin', 'sessLose', 'streak', 'trail', 'chatYoutube', 'chatTiktok', 'chatTwitch'];
 const THEMES = [...require('../public/themes.js').map((t) => t[0]), 'custom'];
 const { cleanLayout } = require('../public/layout.js');
+const { checkChannel, FIELDS: CHAT } = require('./chat');
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (v, max, d) => (Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.round(+v))) : d);
 
@@ -24,6 +25,7 @@ const AUTO = ['game', 'name', 'rank', 'rankIcon', 'credit', 'stars', 'starsMax',
 function applyPatch(data, patch) {
   const next = { ...data };
   for (const k of TEXT) if (typeof patch[k] === 'string') next[k] = patch[k].trim().slice(0, 80);
+  for (const [platform, field] of Object.entries(CHAT)) if (typeof patch[field] === 'string') checkChannel(platform, next[field]);
   if (Array.isArray(patch.counters)) next.counters = patch.counters.slice(0, 8).map((v) => String(v).slice(0, 80));
   if (THEMES.includes(patch.theme)) next.theme = patch.theme;
   if (patch.style && typeof patch.style === 'object') next.style = cleanStyle(patch.style);
