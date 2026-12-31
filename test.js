@@ -312,6 +312,20 @@ async function login(app, id) {
   assert.strictEqual((await screen()).layout, null, 'premium dicabut: tampilan biasa');
   assert.strictEqual((await patchLayout(null)).statusCode, 200);
 
+  // Status server dan waktu respon overlay.
+  {
+    const status = async () => (await app.inject({ url: `/api/v1/overlays/${mine.id}/status`, cookies: a })).json();
+    assert.deepStrictEqual(await status(), { server: 'baik', overlay: null });
+    const { url } = (await app.inject({ url: '/api/v1/overlays', cookies: a })).json().find((o) => o.id === mine.id);
+    const path = `/o/${url.split('/o/')[1]}/ping`;
+    assert.strictEqual((await req('POST', path, {}, { ms: 41.6 })).statusCode, 200);
+    assert.deepStrictEqual((await status()).overlay, { ms: 42 });
+    await req('POST', path, {}, { ms: 'x' });
+    assert.deepStrictEqual((await status()).overlay, { ms: null });
+    assert.strictEqual((await req('POST', '/o/salah/ping', {}, { ms: 1 })).statusCode, 404);
+    assert.strictEqual((await app.inject({ url: `/api/v1/overlays/${mine.id}/status` })).statusCode, 401);
+  }
+
   // Template dan HTML/CSS sendiri.
   {
     const { customDoc, cleanCustom, forbidden } = require('./public/custom.js');
