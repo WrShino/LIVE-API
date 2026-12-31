@@ -2,6 +2,7 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const fastify = require('fastify');
 const authRoutes = require('./auth');
+const siteRoutes = require('./site');
 const { randomToken, sha256, sealer } = require('./security');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
 const { forbidden } = require('../public/custom.js');
@@ -36,7 +37,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
 
   await app.register(require('@fastify/cookie'));
   await app.register(require('@fastify/rate-limit'), { max: 300, timeWindow: '1 minute' });
-  await app.register(require('@fastify/static'), { root: path.join(__dirname, '..', 'public'), index: 'index.html' });
+  await app.register(require('@fastify/static'), { root: path.join(__dirname, '..', 'public'), index: false });
 
   app.addHook('onSend', async (req, reply) => {
     reply.header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://wsrv.nl; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
@@ -68,12 +69,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
   for (const page of ['otomatis', 'manual', 'saran', 'chat', 'tampilan', 'obs', 'akun']) {
     app.get(`/${page}`, (req, reply) => reply.sendFile('index.html'));
   }
-  // Di luar public/ supaya templat mentahnya tidak ikut disajikan. Kontak dari CONTACT di .env.
-  const contact = String(config.contact || 'Pengelola belum mengisi kontak.').replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
-  for (const page of ['ketentuan', 'privasi']) {
-    const html = require('fs').readFileSync(path.join(__dirname, 'pages', `${page}.html`), 'utf8').replace('{{CONTACT}}', () => contact);
-    app.get(`/${page}`, (req, reply) => reply.type('text/html; charset=utf-8').send(html));
-  }
+  siteRoutes(app, { config });
 
   async function userOf(req) {
     const sid = req.cookies.sid;

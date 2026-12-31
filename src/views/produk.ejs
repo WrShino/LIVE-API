@@ -1,0 +1,52 @@
+<%- include('partials/top') %>
+<div class="page-head"><div class="wrap">
+  <h1>Produk</h1>
+  <p>Semua diatur dari satu dasbor dan tayang lewat sumber Browser OBS.</p>
+</div></div>
+
+<section class="product" id="kartu-rank"><div class="wrap">
+  <div><h2>Kartu rank</h2>
+    <p>Rank, bintang, menang dan kalah, serta peringkat global, sesuai yang disediakan tiap game.</p>
+    <ul><li>Otomatis dari akun game, atau diisi sendiri</li><li>Nama bisa diganti atau disembunyikan</li><li>Saran hero atau item penangkal di bawah kartu</li><li>Sampai 5 overlay per akun</li></ul></div>
+  <div class="shot"><%- include('partials/card') %></div>
+</div></section>
+
+<section class="product" id="rekap-sesi"><div class="wrap">
+  <div><h2>Rekap sesi Mobile Legends</h2>
+    <p>Penonton melihat perjalanan push rank Anda hari ini, bukan hanya angka terakhir.</p>
+    <ul><li>Grafik bintang selama sesi</li><li>Menang beruntun</li><li>Sisa bintang menuju target Anda</li><li>Animasi saat bintang atau rank naik dan turun</li></ul></div>
+  <div class="shot"><%- include('partials/session') %></div>
+</div></section>
+
+<section class="product" id="live-chat"><div class="wrap">
+  <div><h2>Live chat gabungan</h2>
+    <p>Komentar dari YouTube, TikTok, dan Twitch masuk ke satu kotak di layar.</p>
+    <ul><li>Alamat terpisah, ukuran sumber 400 × 600</li><li>Pesan hanya diteruskan ke layar, tidak disimpan</li><li>TikTok untuk akun gratis memakai API key Euler Stream milik Anda</li></ul>
+    <p class="muted">Sambungan YouTube dan TikTok tidak resmi, jadi bisa berhenti kalau platformnya berubah.</p></div>
+  <div class="shot"><%- include('partials/chat') %></div>
+</div></section>
+
+<section class="product" id="tampilan"><div class="wrap">
+  <div><h2>Tema dan tampilan sendiri</h2>
+    <p>Samakan kartu dengan warna kanal Anda.</p>
+    <ul><li>30 tema siap pakai</li><li>Warna, kepekatan latar, dan sudut bisa diatur</li><li>Premium: susun isi dari template, atau tulis HTML dan CSS sendiri</li></ul></div>
+  <div class="shot swatches" aria-label="Contoh warna tema">
+    <span class="t1">Gelap</span><span class="t2">Terang</span><span class="t3">Navy</span><span class="t4">Mint</span><span class="t5">Sakura</span><span class="t6">Emas</span><span class="t7">Cyber</span><span class="t8">Kopi</span><span class="t9">Langit</span>
+  </div>
+</div></section>
+
+<section class="product" id="bot-discord"><div class="wrap">
+  <div><h2>Bot Discord</h2>
+    <p>Untuk akun yang masuk dengan Discord, selama bot diaktifkan pengelola.</p>
+    <ul><li><code>/rank</code> menampilkan kartu rank Anda di kanal</li><li><code>/overlay</code> mengirim alamat overlay, hanya terlihat oleh Anda</li></ul></div>
+  <div class="shot"><div class="m-discord">
+    <p class="cmd">/rank</p>
+    <div><p class="m-name">NamaAnda</p><p>Mobile Legends · Mythical Honor</p><p class="m-fields"><span><b>Bintang</b>34</span><span><b>Menang</b>188</span><span><b>Kalah</b>91</span></p></div>
+  </div></div>
+</div></section>
+
+<section class="closing"><div class="wrap">
+  <h2>Coba di siaran Anda.</h2>
+  <a class="btn" href="<%= member ? '/otomatis' : '/masuk' %>"><%= member ? 'Buka dasbor' : 'Mulai pakai' %></a>
+</div></section>
+<%- include('partials/bottom') %>

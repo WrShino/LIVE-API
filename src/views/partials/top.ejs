@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> | Overlay Game</title>
+<meta name="description" content="<%= description %>">
+<meta property="og:title" content="<%= title %> | Overlay Game">
+<meta property="og:description" content="<%= description %>">
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/site.css?v=1">
+
+<a class="skip" href="#isi">Lompat ke isi</a>
+<header class="site-head"><div class="wrap">
+  <a class="logo" href="/"><img src="/brand.svg" alt="" width="28" height="28">Overlay Game</a>
+  <nav aria-label="Menu utama">
+<% for (const [href, label] of [['/produk', 'Produk'], ['/paket', 'Paket'], ['/bantuan', 'Bantuan']]) { %>
+    <a href="<%= href %>"<% if (current === href) { %> aria-current="page"<% } %>><%= label %></a>
+<% } %>
+  </nav>
+  <a class="btn" href="<%= member ? '/otomatis' : '/masuk' %>"><%= member ? 'Buka dasbor' : 'Masuk' %></a>
+</div></header>
+<main id="isi">

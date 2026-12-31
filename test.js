@@ -143,8 +143,14 @@ async function login(app, id) {
 
   assert.strictEqual((await app.inject('/api/v1/me')).statusCode, 401);
   assert.strictEqual((await app.inject('/auth-dev')).statusCode, 404);
+  for (const page of ['/', '/produk', '/paket', '/bantuan', '/masuk']) assert.strictEqual((await app.inject(page)).statusCode, 200, page);
+  assert((await app.inject({ url: '/', cookies: { sid: 'x' } })).body.includes('Buka dasbor'));
+  assert((await app.inject('/masuk?gagal=1')).body.includes('Gagal masuk'));
+  const lost = await app.inject({ url: '/tidak-ada', headers: { accept: 'text/html' } });
+  assert(lost.statusCode === 404 && lost.body.includes('Halaman tidak ditemukan'));
+  assert.strictEqual((await app.inject('/api/v1/tidak-ada')).json().error.code, '404');
   for (const page of ['/ketentuan', '/privasi']) assert((await app.inject(page)).body.includes('<p>halo@app.test</p>'), page);
-  assert.strictEqual((await app.inject('/auth/google/callback?code=c&state=palsu')).headers.location, '/?gagal=1');
+  assert.strictEqual((await app.inject('/auth/google/callback?code=c&state=palsu')).headers.location, '/masuk?gagal=1');
 
   const a = await login(app, 'u1');
   const b = await login(app, 'u2');

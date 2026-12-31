@@ -1,0 +1,14 @@
+<%- include('partials/top') %>
+<section class="login"><div class="wrap">
+  <h1>Masuk ke dasbor</h1>
+<% if (gagal) { %>  <p class="alert" role="alert">Gagal masuk. Coba lagi.</p>
+<% } %>  <p>Akun dibuat otomatis saat pertama kali masuk.</p>
+  <div class="stack">
+<% if (providers.includes('google')) { %>    <a class="btn" href="/auth/google">Masuk dengan Google</a>
+<% } if (providers.includes('discord')) { %>    <a class="btn" href="/auth/discord">Masuk dengan Discord</a>
+<% } if (dev) { %>    <a class="btn quiet" href="/auth-dev">Masuk mode coba</a>
+<% } %>  </div>
+<% if (!providers.length && !dev) { %>  <p class="muted">Cara masuk belum diatur oleh pengelola.</p>
+<% } %>  <p class="muted">Dengan masuk, Anda menyetujui <a href="/ketentuan">ketentuan layanan</a> dan <a href="/privasi">kebijakan privasi</a>.</p>
+</div></section>
+<%- include('partials/bottom') %>
