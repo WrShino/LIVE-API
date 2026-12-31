@@ -25,6 +25,15 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
 
   const chat = createChat({ fetch, WebSocket, tiktok });
 
+  // Beban server: seberapa telat antrean Node dalam 10 detik terakhir.
+  const delay = require('perf_hooks').monitorEventLoopDelay({ resolution: 20 });
+  delay.enable();
+  let lag = 0;
+  const sample = setInterval(() => { lag = Math.max(0, (delay.percentile(99) || 0) / 1e6 - 20); delay.reset(); }, 10000);
+  sample.unref();
+  app.addHook('onClose', async () => { clearInterval(sample); delay.disable(); });
+  const pings = new Map(); // overlayId -> { ms, at } laporan overlay yang sedang terbuka
+
   await app.register(require('@fastify/cookie'));
   await app.register(require('@fastify/rate-limit'), { max: 300, timeWindow: '1 minute' });
   await app.register(require('@fastify/static'), { root: path.join(__dirname, '..', 'public'), index: 'index.html' });
@@ -273,7 +282,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
     return view(await refresh(row));
   });
 
-  const drop = (id) => { for (const res of listeners.get(id) || []) res.end(); listeners.delete(id); chat.drop(id); };
+  const drop = (id) => { pings.delete(id); for (const res of listeners.get(id) || []) res.end(); listeners.delete(id); chat.drop(id); };
   const send = (res, data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
 
   app.get('/health', async () => { await db.query('SELECT 1'); return { ok: true }; });
@@ -367,6 +376,24 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
   const page = (name) => require('fs').readFileSync(path.join(__dirname, '..', 'public', name), 'utf8').replace(/\.(css|js)(\?v=[^"]*)?"/g, `.$1?v=${version}"`);
   const overlayHtml = page('overlay.html'), chatHtml = page('chat.html');
   app.get('/o/:token', async (req, reply) => reply.header('Cache-Control', 'no-store').type('text/html').send(overlayHtml));
+
+  // Status server, plus waktu respon overlay yang sedang terbuka (mis. di OBS).
+  app.get('/api/v1/overlays/:id/status', async (req) => {
+    const start = Date.now();
+    const row = await ownOverlay(req);
+    const db_ms = Date.now() - start;
+    const server = lag > 200 || db_ms > 500 ? 'sibuk' : lag > 70 || db_ms > 150 ? 'padat' : 'baik';
+    const seen = pings.get(row.id);
+    return { server, overlay: seen && Date.now() - seen.at < 40000 ? { ms: seen.ms } : null };
+  });
+
+  app.post('/o/:token/ping', async (req) => {
+    const [row] = await db.query('SELECT id FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);
+    if (!row) throw fail(404, 'Alamat overlay tidak berlaku.');
+    const ms = req.body?.ms;
+    pings.set(row.id, { ms: Number.isFinite(ms) ? Math.min(60000, Math.max(0, Math.round(ms))) : null, at: Date.now() });
+    return { ok: true };
+  });
 
   app.get('/o/:token/events', async (req, reply) => {
     const [row] = await db.query('SELECT id, user_id, data FROM overlays WHERE token_hash = ?', [sha256(req.params.token)]);

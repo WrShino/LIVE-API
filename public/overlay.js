@@ -166,3 +166,17 @@ function connect() {
   };
 }
 connect();
+
+// Lapor waktu respon ke dasbor. Pratinjau di dasbor (dalam bingkai) tidak ikut melapor.
+let rtt = null;
+async function report() {
+  const start = performance.now();
+  try {
+    const res = await fetch(location.pathname + '/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ms: rtt }) });
+    rtt = res.ok ? performance.now() - start : null;
+  } catch { rtt = null; }
+}
+if (window.top === window) {
+  report().then(report); // laporan kedua sudah membawa angka
+  setInterval(report, 15000);
+}
