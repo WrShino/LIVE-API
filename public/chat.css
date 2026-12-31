@@ -3,6 +3,7 @@ body { display: flex; flex-direction: column; justify-content: flex-end; font: 6
 ul { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 6px; }
 li { align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; background: #161a24d9; overflow-wrap: anywhere; }
 li b { margin-right: 6px; }
+li b::after { content: ':'; }
 li span { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; vertical-align: 1px; }
 .youtube span { background: #c4302b; }
 .tiktok span { background: #000; border: 1px solid #555; }
