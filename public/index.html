@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=14">
+<link rel="stylesheet" href="/app.css?v=15">
 <link rel="stylesheet" href="/layout.css?v=3">
 <link rel="icon" href="data:,">
 
@@ -234,56 +234,53 @@
           </div>
         </fieldset>
 
-        <div id="editor">
-          <h2>Editor susunan <small>Premium</small></h2>
+        <div id="studio">
+          <h2>Buat tampilan sendiri <small>Premium</small></h2>
           <div id="edlocked" hidden>
-            <p class="note">Susun sendiri letak, ukuran, warna, dan hiasan overlay. Untuk mengaktifkan premium, kirim ID akun ini ke pengelola.</p>
+            <p class="note">Tulis sendiri isi overlay dari template. Untuk mengaktifkan premium, kirim ID akun ini ke pengelola.</p>
             <label>ID akun <input id="accountid" readonly></label>
           </div>
           <div id="edopen" hidden>
-            <p class="note">Geser elemen di kanvas, tarik sudut kanan bawah untuk mengubah ukuran, atau pakai tombol panah. Selama susunan dipakai, gaya kartu di atas tidak berlaku.</p>
-            <div class="canvaswrap"><div id="canvas" class="layout"></div></div>
-            <div class="fields two">
-              <label>Elemen <select id="edpick"></select></label>
-              <div class="actions edadd"><button type="button" class="quiet" id="addtext">Tambah teks</button><button type="button" class="quiet" id="addbox">Tambah kotak</button></div>
+            <div id="tplmode" class="choices">
+              <label><input type="radio" name="tplmode" value="simple" checked><span>Mode mudah</span></label>
+              <label><input type="radio" name="tplmode" value="code"><span>Mode lanjutan (HTML/CSS)</span></label>
             </div>
-            <fieldset id="item"><legend>Elemen terpilih</legend>
-              <label class="check"><input type="checkbox" name="show"> Tampilkan</label>
-              <div class="fields" data-only="text"><label>Isi teks <input name="text" maxlength="80"></label></div>
+            <div class="tplstage" id="tplstage"><iframe id="tplframe" sandbox title="Pratinjau tampilan"></iframe></div>
+            <p class="note">Tambahkan data ke tulisan dengan tombol ini:</p>
+            <div id="tplfills" class="actions tplfills"></div>
+            <details><summary>Data lainnya</summary><div id="tplmore" class="actions tplfills"></div></details>
+            <div id="tplsimple">
+              <p class="note">1. Pilih template</p>
+              <div id="tplpick" class="actions tplfills"></div>
+              <p class="note">2. Ubah tulisannya kalau mau</p>
+              <div id="tpllines"></div>
+              <div class="actions"><button type="button" class="quiet" id="tpladd">Tambah baris</button></div>
+              <p class="note">3. Atur tampilan</p>
               <div class="fields two">
-                <label>Kiri <input type="number" name="x"></label>
-                <label>Atas <input type="number" name="y"></label>
-                <label>Lebar <input type="number" name="w"></label>
-                <label data-only="box bar icon">Tinggi <input type="number" name="h"></label>
-                <label>Ukuran huruf <input type="number" name="size" min="8" max="120"></label>
-                <label>Font <select name="font"></select></label>
-                <label>Rata <select name="align"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
-                <label>Warna <input type="color" name="color"></label>
+                <label>Warna latar <input type="color" id="tplbg"></label>
+                <label>Warna tulisan <input type="color" id="tplfg"></label>
+                <label>Warna baris besar <input type="color" id="tplaccent"></label>
+                <label>Font <select id="tplfont"></select></label>
+                <label>Rata <select id="tplalign"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
+                <label>Kepekatan latar <input type="range" id="tplopacity" min="0" max="100"></label>
+                <label>Sudut bulat <input type="range" id="tplradius" min="0" max="40"></label>
               </div>
-              <div class="checks">
-                <label class="check"><input type="checkbox" name="auto"> Warna otomatis</label>
-                <label class="check"><input type="checkbox" name="bold"> Tebal</label>
-              </div>
-              <div class="actions">
-                <button type="button" class="quiet" id="up">Ke depan</button>
-                <button type="button" class="quiet" id="down">Ke belakang</button>
-                <button type="button" class="danger" id="remitem">Hapus elemen</button>
-              </div>
-            </fieldset>
-            <fieldset id="canvasprops"><legend>Kanvas</legend>
+            </div>
+            <div id="tplcode" hidden>
+              <label>HTML <textarea id="tplhtml" rows="10" maxlength="6000" spellcheck="false"></textarea></label>
+              <label>CSS <textarea id="tplcss" rows="14" maxlength="6000" spellcheck="false"></textarea></label>
               <div class="fields two">
-                <label>Lebar <input type="number" name="w" min="100" max="800"></label>
-                <label>Tinggi <input type="number" name="h" min="40" max="800"></label>
-                <label>Warna latar <input type="color" name="bg"></label>
-                <label>Warna teks <input type="color" name="fg"></label>
-                <label>Kepekatan latar <input type="range" name="opacity" min="0" max="100"></label>
-                <label>Sudut bulat <input type="range" name="radius" min="0" max="100"></label>
+                <label>Lebar <input type="number" id="tplw" min="100" max="800"></label>
+                <label>Tinggi <input type="number" id="tplh" min="40" max="800"></label>
               </div>
-            </fieldset>
+              <p class="note" id="tplwarn" role="status"></p>
+              <p class="note">Script, formulir, dan file dari situs lain tidak dijalankan.</p>
+              <label class="check"><input type="checkbox" id="tplagree"> <span>Saya mengikuti <a href="/ketentuan" target="_blank">ketentuan layanan</a></span></label>
+              <div class="actions"><button type="button" class="quiet" id="tplreset">Kembalikan contoh</button></div>
+            </div>
             <div class="actions">
-              <button type="button" id="edsave">Simpan susunan</button>
-              <button type="button" class="quiet" id="edreset">Kembalikan awal</button>
-              <button type="button" class="quiet" id="edoff">Pakai gaya kartu biasa</button>
+              <button type="button" id="tplsave">Simpan</button>
+              <button type="button" class="quiet" id="tploff">Pakai gaya kartu biasa</button>
             </div>
           </div>
         </div>
@@ -334,5 +331,6 @@
 <div id="msg" role="status"></div>
 <script src="/themes.js?v=6"></script>
 <script src="/layout.js?v=2"></script>
-<script src="/editor.js?v=2"></script>
-<script src="/app.js?v=19"></script>
+<script src="/custom.js?v=1"></script>
+<script src="/editor.js?v=3"></script>
+<script src="/app.js?v=20"></script>

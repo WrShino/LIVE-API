@@ -312,6 +312,29 @@ async function login(app, id) {
   assert.strictEqual((await screen()).layout, null, 'premium dicabut: tampilan biasa');
   assert.strictEqual((await patchLayout(null)).statusCode, 200);
 
+  // Template dan HTML/CSS sendiri.
+  {
+    const { customDoc, cleanCustom, forbidden } = require('./public/custom.js');
+    const simple = customDoc({ lines: [{ text: '<b>%nama%</b> %ngawur%' }, { text: 'Hero %hero_power%' }] }, { name: '<img src=x onerror=a>' });
+    assert(!simple.doc.includes('<img') && !simple.doc.includes('<b>'), 'tulisan dan nama tetap teks');
+    assert(simple.doc.includes('%ngawur%') && !simple.doc.includes('Hero '), 'baris berisian kosong dibuang');
+    const code = customDoc({ mode: 'code', html: '<p>%nama%</p>', css: 'i{width:%persen%%}a::after{content:"%nama%"}' }, { name: 'A&B', stars: '34', starsMax: '50' });
+    assert(code.doc.includes('<p>A&#38;B</p>') && code.doc.includes('width:68%') && code.doc.includes('content:"%nama%"'));
+    for (const bad of ['<script>', '<p onclick="x">', '<svg/onload=x>', '<a href="javascript:x">', '<meta http-equiv>']) assert(forbidden(bad), bad);
+    assert(!forbidden('<p class="season=1">on = off</p>'));
+    assert.strictEqual(cleanCustom({ mode: 'code', html: 'x'.repeat(9000), bg: 'url(x)' }).html.length, 6000);
+    const patch = (custom) => req('PATCH', `/api/v1/overlays/${mine.id}`, a, { custom });
+    assert.strictEqual((await patch({ mode: 'simple' })).statusCode, 403);
+    config.premiumIds = [account.id];
+    assert.strictEqual((await patch({ mode: 'code', html: '<p>x</p>' })).statusCode, 400, 'belum setuju');
+    assert.strictEqual((await patch({ mode: 'code', html: '<script>1</script>', agreed: true })).statusCode, 400);
+    assert.strictEqual((await patch({ mode: 'code', html: '<p>%rank%</p>', agreed: true })).statusCode, 200);
+    assert.strictEqual((await screen()).custom.html, '<p>%rank%</p>');
+    config.premiumIds = [];
+    assert.strictEqual((await screen()).custom, null);
+    assert.strictEqual((await patch(null)).statusCode, 200);
+  }
+
   // Valorant: key milik streamer dipakai, punya antrean sendiri; tanpa key pengelola wajib diisi.
   const sentKeys = [];
   const own = createProviders({ fetch: async (url, opts) => { sentKeys.push(opts.headers.Authorization); return fakeFetch(url, opts); } }).valorant;

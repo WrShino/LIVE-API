@@ -4,6 +4,7 @@ const fastify = require('fastify');
 const authRoutes = require('./auth');
 const { randomToken, sha256, sealer } = require('./security');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
+const { forbidden } = require('../public/custom.js');
 const { createProviders, starDelta } = require('./providers');
 const { createChat } = require('./chat');
 const { botRoutes } = require('./discord');
@@ -18,7 +19,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
   const box = sealer(config.secret);
   const premium = (userId) => !!config.premiumIds?.includes(userId);
   // Premium dicabut: susunan tetap tersimpan, tapi overlay kembali ke tema biasa.
-  const onScreen = (row) => ({ ...EMPTY, ...row?.data, ...(!premium(row?.user_id) && { layout: null }) });
+  const onScreen = (row) => ({ ...EMPTY, ...row?.data, ...(!premium(row?.user_id) && { layout: null, custom: null }) });
   // Siaran dalam satu proses. shortcut: satu server saja; pindah ke Redis pub/sub saat server web ditambah.
   const listeners = new Map(); // overlayId -> Set<response>
 
@@ -29,8 +30,10 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
   await app.register(require('@fastify/static'), { root: path.join(__dirname, '..', 'public'), index: 'index.html' });
 
   app.addHook('onSend', async (req, reply) => {
-    reply.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https://wsrv.nl; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
+    reply.header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://wsrv.nl; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
     reply.header('X-Content-Type-Options', 'nosniff');
+    // Bingkai terkunci (tampilan buatan pengguna) dianggap beda asal, jadi font perlu izin ini.
+    if (req.url.startsWith('/fonts/')) reply.header('Access-Control-Allow-Origin', '*');
     reply.header('Referrer-Policy', 'no-referrer'); // alamat overlay rahasia tidak boleh bocor lewat referrer
   });
 
@@ -316,10 +319,15 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
 
   app.post('/api/v1/overlays', async (req) => view(await createOverlay((await userOf(req)).id)));
 
-  app.patch('/api/v1/overlays/:id', { bodyLimit: 20_000 }, async (req) => {
+  app.patch('/api/v1/overlays/:id', { bodyLimit: 40_000 }, async (req) => {
     const row = await ownOverlay(req);
     const changes = applyPatch({}, req.body || {});
-    if (changes.layout && !premium(row.user_id)) throw fail(403, 'Editor susunan khusus akun premium.');
+    if ((changes.layout || changes.custom) && !premium(row.user_id)) throw fail(403, 'Tampilan buatan sendiri khusus akun premium.');
+    if (changes.custom?.mode === 'code') {
+      if (req.body.custom.agreed !== true) throw fail(400, 'Setujui ketentuan layanan dulu.');
+      const bad = forbidden(changes.custom.html);
+      if (bad) throw fail(400, `"${bad}" tidak diizinkan di HTML.`);
+    }
     // Isian yang diisi otomatis terkunci selama akun game terhubung.
     for (const k of providers[row.source?.type]?.locks || []) delete changes[k];
     if ('rank' in changes && changes.rank !== row.data.rank) changes.rankIcon = '';

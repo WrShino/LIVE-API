@@ -3,6 +3,7 @@ const COLORS = [[/immortal/i, '#f28b95'], [/glory/i, '#f2b56b'], [/honor/i, '#b9
 const $ = (id) => document.getElementById(id);
 
 let custom; // susunan kustom yang sedang dipakai
+let doc; // template atau HTML/CSS sendiri
 let prev; // isi sebelumnya; kosong saat pertama dimuat, jadi tidak ada animasi
 
 // Bintang naik: hijau dan muncul +N. Turun: merah dan muncul -N.
@@ -102,9 +103,21 @@ function render(s) {
 
   // Susunan buatan sendiri menggantikan kartu biasa. Banner MENANG/KALAH ikut dipindah.
   custom = s.layout;
-  $('stage').hidden = !custom || $('box').hidden;
-  const home = custom ? $('stage') : $('box');
+  // Template atau HTML/CSS sendiri: digambar di bingkai terkunci.
+  doc = s.custom ? customDoc(s.custom, s) : null;
+  $('frame').hidden = !doc || !!s.hidden;
+  $('stage').hidden = !custom || !!doc || $('box').hidden;
+  const home = doc ? $('frame') : custom ? $('stage') : $('box');
   if ($('banner').parentNode !== home) home.prepend($('banner'), $('promo'));
+  if (doc) {
+    showCustom($('frame').querySelector('iframe'), doc);
+    $('box').hidden = true;
+    $('promo').style.setProperty('--solid', s.custom.bg);
+    $('promo').style.setProperty('--fg', s.custom.fg);
+    celebrate(s, newMatch);
+    prev = s;
+    return fit();
+  }
   if (custom) {
     drawLayout($('items'), custom, s, rankColor, $('card').hidden);
     $('box').hidden = true;
@@ -125,6 +138,11 @@ function render(s) {
 
 // Kartu digambar selebar 400px (atau selebar susunan) lalu diskalakan mengikuti ukuran sumber Browser di OBS.
 function fit() {
+  if (doc) {
+    const scale = Math.min(innerWidth / doc.w, innerHeight / doc.h);
+    Object.assign($('frame').style, { width: `${doc.w}px`, height: `${doc.h}px`, transform: `scale(${scale})` });
+    return;
+  }
   if (custom) {
     $('stage').style.zoom = Math.min(innerWidth / custom.w, innerHeight / custom.h);
     return;
@@ -143,7 +161,7 @@ function connect() {
   source.onmessage = (e) => render(JSON.parse(e.data));
   source.onerror = () => {
     if (source.readyState !== EventSource.CLOSED) return;
-    $('box').hidden = $('stage').hidden = true;
+    $('box').hidden = $('stage').hidden = $('frame').hidden = true;
     setTimeout(connect, 15000);
   };
 }

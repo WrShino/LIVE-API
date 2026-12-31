@@ -1,142 +1,113 @@
-// Editor susunan overlay (premium). Memakai api, run, say, ask, current, showEmpty dari app.js saat dijalankan.
+// Tampilan buatan sendiri (premium). Memakai api, run, say, ask, current, showEmpty dari app.js saat dijalankan.
 const editor = (() => {
   const $ = (id) => document.getElementById(id);
-  const field = (form, name) => $(form).querySelector(`[name=${name}]`);
-  // Contoh isi untuk data yang masih kosong, supaya elemennya tetap kelihatan saat disusun.
-  const SAMPLE = { name: 'NamaAnda', game: 'Mobile Legends', rank: 'Mythical Honor', stars: '34', starsMax: '50', wins: '188', losses: '91', form: 'MMKMM', last: '+1 bintang',
-    today: 'Hari ini: 3 menang', heroPower: '1460', topGlobal: '#120', info: 'Catatan', counterTitle: 'Lawan Fanny', counters: ['Khufra', 'Saber'], credit: 'Sumber data',
-    rankIcon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"%3E%3Cpath d="M5 0l5 5-5 5-5-5z" fill="%23ffd54a"/%3E%3C/svg%3E' };
-  let premium = false, id, draft, sel = 0, dirty = false;
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+  // Contoh isi untuk data yang masih kosong, supaya pratinjaunya tetap terlihat.
+  const SAMPLE = { name: 'NamaAnda', game: 'Mobile Legends', rank: 'Mythical Honor', stars: '34', starsMax: '50', wins: '188', losses: '91', last: '+1 bintang', today: '3 menang',
+    sessWin: '5', sessLose: '1', streak: '4', heroPower: '1460', topGlobal: '#120', info: 'Catatan', counters: ['Khufra', 'Saber'] };
+  let premium = false, id, draft, dirty = false, target;
   const unsaved = new Map(); // overlayId -> draf yang belum disimpan
 
-  for (const [value, [label]] of Object.entries(LAYOUT_FONTS)) field('item', 'font').append(new Option(label, value));
+  for (const [value, [label]] of Object.entries(FONTS)) $('tplfont').append(new Option(label, value));
+  const fills = Object.entries(FILLS).map(([code, [, label]]) => {
+    const button = make('button', { type: 'button', className: 'quiet', textContent: label });
+    button.onclick = () => {
+      // Sisipkan di tempat kursor pada kotak teks yang terakhir dipakai.
+      const fallback = document.querySelector(draft.mode === 'code' ? '#tplhtml' : '#tpllines input');
+      const box = target?.isConnected && !target.closest('[hidden]') ? target : fallback;
+      if (!box) return;
+      box.setRangeText(`%${code}%`, box.selectionStart, box.selectionEnd, 'end');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.focus();
+    };
+    return button;
+  });
+  $('tplfills').replaceChildren(...fills.slice(0, 5));
+  $('tplmore').replaceChildren(...fills.slice(5));
+  $('tplpick').replaceChildren(...TEMPLATES.map(([name, lines]) => {
+    const button = make('button', { type: 'button', className: 'quiet', textContent: name });
+    button.onclick = () => { Object.assign(draft, { mode: 'simple', lines: lines.map((l) => ({ ...l })) }); changed(true); };
+    return button;
+  }));
 
-  const data = () => Object.fromEntries(Object.entries({ ...SAMPLE, ...current.data, name: current.data.nameAs || current.data.name }).map(([k, v]) => [k, (v && v.length !== 0) ? v : SAMPLE[k] || v]));
-  const label = (i) => (i.t === 'text' ? `Teks: ${i.text || '(kosong)'}` : LAYOUT_TYPES[i.t]) + (i.show ? '' : ' (disembunyikan)');
+  const data = () => Object.fromEntries(Object.entries({ ...SAMPLE, ...current.data, name: current.data.nameAs || current.data.name }).map(([k, v]) => [k, v?.length ? v : SAMPLE[k] ?? v]));
 
-  function draw() {
-    const canvas = $('canvas');
-    const elements = drawLayout(canvas, draft, data(), '#b9a6f2', false);
-    canvas.style.overflow = 'visible';
-    const room = canvas.parentNode.clientWidth - 20;
-    canvas.style.zoom = room > 0 ? Math.min(1, room / draft.w) : 1;
-    elements.forEach((el, n) => {
-      if (!el) return;
-      el.dataset.n = n;
-      el.tabIndex = 0;
-      el.setAttribute('aria-label', label(draft.items[n]));
-      el.classList.toggle('sel', n === sel);
-    });
-    const i = draft.items[sel];
-    if (i?.show && elements[sel]) {
-      const grip = Object.assign(document.createElement('span'), { className: 'grip' });
-      Object.assign(grip.style, { left: `${i.x + i.w - 8}px`, top: `${i.y + elements[sel].offsetHeight - 8}px` });
-      canvas.append(grip);
-    }
+  function preview() {
+    const doc = customDoc(draft, data());
+    const stage = $('tplstage'), frame = $('tplframe');
+    showCustom(frame, doc);
+    const scale = stage.clientWidth ? Math.min(1, (stage.clientWidth - 20) / doc.w) : 1;
+    frame.style.transform = `scale(${scale})`;
+    stage.style.height = `${Math.ceil(doc.h * scale) + 20}px`;
+    const bad = draft.mode === 'code' && forbidden(draft.html);
+    $('tplwarn').textContent = bad ? `"${bad}" tidak diizinkan. Hapus dulu supaya bisa disimpan.` : '';
+  }
+
+  function lineRow(l, n) {
+    const row = make('div', { className: 'tplline' });
+    const text = make('input', { value: l.text, maxLength: 80, ariaLabel: `Isi baris ${n + 1}` });
+    const size = make('select', { ariaLabel: `Ukuran baris ${n + 1}` });
+    size.append(new Option('Kecil', 'kecil'), new Option('Sedang', 'sedang'), new Option('Besar', 'besar'));
+    size.value = l.size;
+    const remove = make('button', { type: 'button', className: 'quiet', textContent: '✕', ariaLabel: `Hapus baris ${n + 1}` });
+    text.oninput = () => { l.text = text.value; changed(); };
+    size.onchange = () => { l.size = size.value; changed(); };
+    remove.onclick = () => { draft.lines.splice(n, 1); changed(true); };
+    row.append(text, size, remove);
+    return row;
   }
 
   function panel() {
-    $('edpick').replaceChildren(...draft.items.map((i, n) => new Option(label(i), n)));
-    $('edpick').value = sel;
-    const i = draft.items[sel];
-    $('item').hidden = !i;
-    if (i) {
-      for (const k of ['x', 'y', 'w', 'h', 'size', 'font', 'align', 'text']) field('item', k).value = i[k];
-      field('item', 'color').value = i.color || draft.fg;
-      field('item', 'auto').checked = !i.color;
-      field('item', 'bold').checked = i.bold;
-      field('item', 'show').checked = i.show;
-      for (const el of $('item').querySelectorAll('[data-only]')) el.hidden = !el.dataset.only.split(' ').includes(i.t);
-      $('remitem').hidden = !['text', 'box'].includes(i.t);
-    }
-    for (const k of ['w', 'h', 'bg', 'fg', 'opacity', 'radius']) field('canvasprops', k).value = draft[k];
+    const code = draft.mode === 'code';
+    document.querySelector(`[name=tplmode][value=${draft.mode}]`).checked = true;
+    $('tplsimple').hidden = code;
+    $('tplcode').hidden = !code;
+    $('tpllines').replaceChildren(...draft.lines.map(lineRow));
+    for (const k of ['bg', 'fg', 'accent', 'opacity', 'radius', 'font', 'align']) $(`tpl${k}`).value = draft[k];
+    for (const k of ['html', 'css', 'w', 'h']) $(`tpl${k}`).value = draft[k];
   }
 
-  const update = () => { draw(); panel(); };
-  const changed = () => { dirty = true; draft = cleanLayout(draft); update(); };
-  const select = (n) => { sel = n; update(); };
-
-  // Geser dan ubah ukuran dengan mouse atau jari.
-  $('canvas').onpointerdown = (e) => {
-    const grip = e.target.classList.contains('grip');
-    const el = e.target.closest('.el');
-    if (!grip && !el) return;
-    e.preventDefault();
-    if (el) select(+el.dataset.n);
-    const i = draft.items[sel], from = { x: i.x, y: i.y, w: i.w, h: i.h }, sx = e.clientX, sy = e.clientY;
-    const zoom = +$('canvas').style.zoom || 1;
-    const move = (ev) => {
-      const dx = Math.round((ev.clientX - sx) / zoom), dy = Math.round((ev.clientY - sy) / zoom);
-      if (!dx && !dy) return;
-      Object.assign(draft.items[sel], grip ? { w: from.w + dx, h: from.h + dy } : { x: from.x + dx, y: from.y + dy });
-      changed();
-    };
-    const stop = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
-    addEventListener('pointermove', move);
-    addEventListener('pointerup', stop);
-    addEventListener('pointercancel', stop);
-  };
-  $('canvas').onkeydown = (e) => {
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    const el = e.target.closest('.el');
-    if (!step || !el) return;
-    e.preventDefault();
-    sel = +el.dataset.n;
-    const by = e.shiftKey ? 10 : 1;
-    draft.items[sel].x += step[0] * by;
-    draft.items[sel].y += step[1] * by;
-    changed();
-    $('canvas').querySelector(`[data-n="${sel}"]`)?.focus();
-  };
-
-  $('edpick').onchange = () => select(+$('edpick').value);
-  $('item').onchange = (e) => {
-    const i = draft.items[sel], { name, type, value, checked } = e.target;
-    if (name === 'auto') i.color = checked ? '' : field('item', 'color').value;
-    else i[name] = type === 'checkbox' ? checked : type === 'number' ? (value === '' ? i[name] : +value) : value;
-    changed();
-  };
-  $('canvasprops').onchange = (e) => {
-    const { name, type, value } = e.target;
-    draft[name] = type === 'color' ? value : value === '' ? draft[name] : +value;
-    changed();
-  };
-
-  function add(item) {
-    if (draft.items.length >= MAX_ITEMS) return say(`Maksimal ${MAX_ITEMS} elemen.`, true);
-    draft.items.push({ x: 20, y: 20, w: 160, h: 40, ...item });
-    sel = draft.items.length - 1;
-    changed();
+  function changed(redraw) {
+    dirty = true;
+    if (redraw) panel();
+    preview();
   }
-  $('addtext').onclick = () => add({ t: 'text', text: 'Teks baru', bold: true });
-  $('addbox').onclick = () => add({ t: 'box', color: '#2346d8' });
-  $('remitem').onclick = () => { draft.items.splice(sel, 1); sel = 0; changed(); };
-  const layer = (by) => () => {
-    const to = sel + by;
-    if (to < 0 || to >= draft.items.length) return;
-    [draft.items[sel], draft.items[to]] = [draft.items[to], draft.items[sel]];
-    sel = to;
-    changed();
-  };
-  $('up').onclick = layer(1);
-  $('down').onclick = layer(-1);
 
-  async function store(layout, message) {
-    const target = current;
-    target.data = (await api(`/api/v1/overlays/${target.id}`, 'PATCH', { layout })).data;
+  for (const k of ['bg', 'fg', 'accent', 'opacity', 'radius', 'font', 'align', 'html', 'css', 'w', 'h']) {
+    $(`tpl${k}`).oninput = () => { draft[k] = $(`tpl${k}`).value; changed(); };
+  }
+  const starter = () => Object.assign(draft, { html: STARTER_HTML, css: STARTER_CSS, w: 400, h: 220 });
+  $('tplmode').onchange = (e) => {
+    draft.mode = e.target.value;
+    if (draft.mode === 'code' && !draft.html) starter(); // tidak mulai dari kotak kosong
+    changed(true);
+  };
+  $('tplreset').onclick = () => run(async () => {
+    if (!(await ask('HTML dan CSS Anda diganti dengan contoh awal. Lanjut?'))) return;
+    starter();
+    changed(true);
+  })();
+  $('tpladd').onclick = () => {
+    if (draft.lines.length >= 12) return say('Maksimal 12 baris.', true);
+    draft.lines.push({ text: '', size: 'sedang', color: '' });
+    changed(true);
+    $('tpllines').lastChild.querySelector('input').focus();
+  };
+  $('studio').addEventListener('focusin', (e) => { if (e.target.matches('#tpllines input, #tplhtml')) target = e.target; });
+
+  async function store(custom, message) {
+    const overlay = current;
+    overlay.data = (await api(`/api/v1/overlays/${overlay.id}`, 'PATCH', { custom, layout: null })).data;
     dirty = false;
     say(message);
   }
-  $('edsave').onclick = () => run(() => store(draft, 'Susunan tersimpan dan tampil di layar.'))();
-  $('edoff').onclick = () => run(() => store(null, 'Overlay kembali ke gaya kartu biasa.'))();
-  $('edreset').onclick = () => run(async () => {
-    if (!(await ask('Susunan di editor diganti dengan susunan awal. Lanjut?'))) return;
-    draft = defaultLayout();
-    sel = 0;
-    changed();
+  $('tplsave').onclick = () => run(async () => {
+    if (draft.mode === 'code' && !$('tplagree').checked) return say('Centang persetujuan ketentuan dulu.', true);
+    await store({ ...draft, agreed: $('tplagree').checked }, 'Tersimpan dan tampil di layar.');
   })();
-  // Kanvas baru bisa diukur setelah tab Tampilan terlihat.
-  new ResizeObserver(() => draft && premium && draw()).observe($('canvas').parentNode);
+  $('tploff').onclick = () => run(() => store(null, 'Overlay kembali ke gaya kartu biasa.'))();
+  // Pratinjau baru bisa diukur setelah tab Tampilan terlihat.
+  new ResizeObserver(() => draft && premium && preview()).observe($('tplstage'));
 
   return {
     account(me) {
@@ -150,10 +121,11 @@ const editor = (() => {
       if (dirty) unsaved.set(id, draft);
       id = overlay.id;
       dirty = unsaved.has(id);
-      draft = unsaved.get(id) || (overlay.data.layout ? cleanLayout(overlay.data.layout) : defaultLayout());
+      draft = unsaved.get(id) || cleanCustom(overlay.data.custom);
       unsaved.delete(id);
-      sel = 0;
-      update();
+      $('tplagree').checked = draft.mode === 'code' && !dirty;
+      panel();
+      preview();
     },
   };
 })();
