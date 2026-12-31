@@ -1,20 +1,7 @@
-<!doctype html>
-<html lang="id">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kebijakan privasi | Overlay Game</title>
-<link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=10">
-<link rel="icon" href="data:,">
-
-<header class="homenav"><div class="wrap">
-  <p class="brand">Overlay Game</p>
-  <nav aria-label="Menu"><a href="/">Beranda</a><a href="/ketentuan">Ketentuan layanan</a><a href="/privasi">Kebijakan privasi</a></nav>
-</div></header>
-
-<div class="band" role="main"><div class="wrap">
+<%- include('partials/top') %>
+<article class="doc"><div class="wrap narrow">
   <h1>Kebijakan privasi</h1>
-  <p class="note">Berlaku sejak 28 Desember 2026.</p>
+  <p class="muted">Berlaku sejak 28 Desember 2026.</p>
   <h2>Data yang kami simpan</h2>
   <ul>
     <li>Nama dan ID akun Google atau Discord Anda. Kami tidak meminta kata sandi atau alamat email.</li>
@@ -44,5 +31,6 @@
     <li>Siapa pun yang tahu alamat overlay bisa melihat isinya. Ganti alamat kalau terlanjur terlihat.</li>
   </ul>
   <h2>Kontak</h2>
-  <p>{{CONTACT}}</p>
-</div></div>
+  <p><%= contact %></p>
+</div></article>
+<%- include('partials/bottom') %>

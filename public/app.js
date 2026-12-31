@@ -275,16 +275,7 @@ async function save(patch, done) {
   say(done);
 }
 
-async function showLogin() {
-  $('app').hidden = true;
-  $('login').hidden = false;
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  const { providers, dev } = await api('/api/v1/login-options');
-  for (const p of providers) $(p).hidden = false;
-  $('dev').hidden = !dev;
-  $('nologin').hidden = dev || providers.length > 0;
-  if (location.search.includes('gagal')) say('Gagal masuk. Coba lagi.', true);
-}
+const showLogin = () => location.replace('/masuk');
 
 $('pick').onchange = () => show(overlays.find((o) => o.id === $('pick').value));
 $('form').onsubmit = run(() => {

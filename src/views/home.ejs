@@ -1,0 +1,61 @@
+<%- include('partials/top') %>
+<section class="hero"><div class="wrap">
+  <div class="hero-text">
+    <h1>Rank Anda, tampil di layar live.</h1>
+    <p>Kartu rank, rekap sesi, dan live chat untuk siaran Anda. Pasang satu alamat di OBS, lalu biarkan datanya berjalan sendiri.</p>
+    <div class="actions">
+      <a class="btn" href="<%= member ? '/otomatis' : '/masuk' %>"><%= member ? 'Buka dasbor' : 'Mulai pakai' %></a>
+      <a class="btn quiet" href="/produk">Lihat produk</a>
+    </div>
+  </div>
+  <figure class="studio">
+    <input type="radio" name="demo" id="d-rank" checked><label for="d-rank">Kartu rank</label>
+    <input type="radio" name="demo" id="d-session"><label for="d-session">Rekap sesi</label>
+    <input type="radio" name="demo" id="d-chat"><label for="d-chat">Live chat</label>
+    <div class="screen">
+      <span class="live">Contoh tayangan</span>
+      <span class="hud-map"></span><span class="hud-skill"></span>
+      <div class="slot s-rank"><%- include('partials/card') %></div>
+      <div class="slot s-session"><%- include('partials/session') %></div>
+      <div class="slot s-chat"><%- include('partials/chat') %></div>
+    </div>
+    <figcaption>Ilustrasi dengan data contoh.</figcaption>
+  </figure>
+</div></section>
+
+<section class="section"><div class="wrap split">
+  <div><h2>Satu dasbor untuk siaran Anda</h2><p class="muted">Semua perubahan langsung terlihat di OBS tanpa memasang ulang.</p></div>
+  <ul class="index">
+    <li><a href="/produk#kartu-rank"><b>Kartu rank</b><span>Data dari akun game, atau Anda ketik sendiri.</span></a></li>
+    <li><a href="/produk#rekap-sesi"><b>Rekap sesi Mobile Legends</b><span>Bintang naik turun, beruntun, dan jarak ke target.</span></a></li>
+    <li><a href="/produk#live-chat"><b>Live chat gabungan</b><span>YouTube, TikTok, dan Twitch dalam satu kotak.</span></a></li>
+    <li><a href="/produk#tampilan"><b>Tema dan tampilan sendiri</b><span>30 tema siap pakai, warna bebas, template premium.</span></a></li>
+    <li><a href="/produk#bot-discord"><b>Bot Discord</b><span>Kartu rank Anda dengan perintah /rank.</span></a></li>
+  </ul>
+</div></section>
+
+<section class="section tint"><div class="wrap split">
+  <div><h2>Game yang didukung</h2><p class="muted">Ketersediaan otomatis mengikuti pengaturan server.</p></div>
+  <dl class="games">
+    <dt>Otomatis, ponsel</dt><dd><ul><li>Mobile Legends</li><li>Clash of Clans</li><li>Clash Royale</li><li>Brawl Stars</li></ul></dd>
+    <dt>Otomatis, PC dan konsol</dt><dd><ul><li>Valorant</li><li>Dota 2</li><li>League of Legends</li><li>TFT</li><li>CS2 (FACEIT)</li><li>PUBG</li><li>Apex Legends</li><li>Overwatch</li><li>Deadlock</li><li>Brawlhalla</li></ul></dd>
+    <dt>Otomatis, catur</dt><dd><ul><li>Chess.com</li><li>Lichess</li></ul></dd>
+    <dt>Isi sendiri</dt><dd><ul><li>Honor of Kings</li><li>Free Fire</li><li>PUBG Mobile</li><li>Roblox</li><li>Game lain apa pun</li></ul></dd>
+  </dl>
+</div></section>
+
+<section class="section"><div class="wrap split">
+  <div><h2>Siap tayang dalam empat langkah</h2><p class="muted"><a href="/bantuan#obs">Panduan OBS lengkap</a></p></div>
+  <ol class="steps">
+    <li><h3>Masuk</h3><p>Pakai akun Google atau Discord. Tidak ada kata sandi baru.</p></li>
+    <li><h3>Isi overlay</h3><p>Hubungkan akun game, atau ketik rank Anda di menu Isi manual.</p></li>
+    <li><h3>Tempel alamat di OBS</h3><p>Tambahkan sumber Browser berukuran 450 × 500.</p></li>
+    <li><h3>Mulai live</h3><p>Data otomatis disegarkan kira-kira tiap 10 sampai 60 detik selama overlay terbuka.</p></li>
+  </ol>
+</div></section>
+
+<section class="closing"><div class="wrap">
+  <h2>Pasang overlay sebelum live berikutnya.</h2>
+  <a class="btn" href="<%= member ? '/otomatis' : '/masuk' %>"><%= member ? 'Buka dasbor' : 'Mulai pakai' %></a>
+</div></section>
+<%- include('partials/bottom') %>

@@ -1,0 +1,35 @@
+<%- include('partials/top') %>
+<div class="page-head"><div class="wrap">
+  <h1>Bantuan</h1>
+  <p>Pemasangan di OBS dan pertanyaan yang sering muncul.</p>
+</div></div>
+<section class="section" id="obs"><div class="wrap narrow">
+  <h2>Memasang di OBS</h2>
+  <ol>
+    <li>Di dasbor, buka menu <b>Pasang di OBS</b> dan salin alamat overlay.</li>
+    <li>Di OBS, tambahkan sumber <b>Browser</b>.</li>
+    <li>Tempel alamatnya. Atur Width 450 dan Height 500.</li>
+    <li>Untuk chat, tambahkan sumber Browser kedua dari menu <b>Live chat</b>, ukuran 400 × 600.</li>
+  </ol>
+</div></section>
+<section class="section" id="tanya"><div class="wrap narrow">
+  <h2>Pertanyaan umum</h2>
+<% for (const [q, a] of [
+  ['Apakah saya perlu memberi kata sandi?', 'Tidak. Anda masuk lewat Google atau Discord, dan kami tidak meminta kata sandi atau alamat email.'],
+  ['Bagaimana kalau alamat overlay terlihat di live?', 'Ganti alamatnya di menu Pasang di OBS. Alamat lama berhenti bekerja.'],
+  ['Game saya tidak ada di daftar otomatis. Bisa dipakai?', 'Bisa. Ketik nama game, rank, dan statistiknya di menu Isi manual.'],
+  ['Kenapa beberapa isian tidak bisa diubah?', 'Isian itu diisi otomatis dari akun game. Tekan Putuskan di menu Rank otomatis untuk mengubahnya.'],
+  ['Apakah login Mobile Legends resmi dari Moonton?', 'Tidak. Login ini tidak resmi dan bisa lewat pihak ketiga. Kode dari surat game tidak disimpan.'],
+  ['Seberapa sering data diperbarui?', 'Selama overlay terbuka, kira-kira tiap 10 sampai 60 detik, tergantung gamenya.'],
+  ['Satu overlay bisa dibuka di berapa tempat?', 'Paling banyak 5 tempat sekaligus.'],
+  ['Bagaimana menghapus data saya?', 'Tombol Putuskan menghapus sambungan game. Menu Akun bisa menghapus akun beserta semua overlay. Salinan cadangan server bisa masih memuatnya sampai diganti.'],
+]) { %>
+  <details><summary><%= q %></summary><p><%= a %></p></details>
+<% } %>
+</div></section>
+<section class="section" id="kontak"><div class="wrap narrow">
+  <h2>Kontak</h2>
+  <p>Untuk premium, laporan masalah, celah keamanan, atau peniruan layanan:</p>
+  <p><b><%= contact %></b></p>
+</div></section>
+<%- include('partials/bottom') %>

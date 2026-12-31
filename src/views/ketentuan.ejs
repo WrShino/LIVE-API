@@ -1,20 +1,7 @@
-<!doctype html>
-<html lang="id">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ketentuan layanan | Overlay Game</title>
-<link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=10">
-<link rel="icon" href="data:,">
-
-<header class="homenav"><div class="wrap">
-  <p class="brand">Overlay Game</p>
-  <nav aria-label="Menu"><a href="/">Beranda</a><a href="/ketentuan">Ketentuan layanan</a><a href="/privasi">Kebijakan privasi</a></nav>
-</div></header>
-
-<div class="band" role="main"><div class="wrap">
+<%- include('partials/top') %>
+<article class="doc"><div class="wrap narrow">
   <h1>Ketentuan layanan</h1>
-  <p class="note">Berlaku sejak 28 Desember 2026. Diperbarui 31 Desember 2026.</p>
+  <p class="muted">Berlaku sejak 28 Desember 2026. Diperbarui 31 Desember 2026.</p>
   <h2>Akun dan pemakaian</h2>
   <ul>
     <li>Hubungkan hanya akun game milik Anda sendiri.</li>
@@ -63,5 +50,6 @@
     <li>Akun yang melanggar ketentuan bisa dibatasi atau dihapus. Ketentuan bisa berubah, dan versi terbaru ada di halaman ini.</li>
   </ul>
   <h2>Kontak</h2>
-  <p>{{CONTACT}}</p>
-</div></div>
+  <p><%= contact %></p>
+</div></article>
+<%- include('partials/bottom') %>

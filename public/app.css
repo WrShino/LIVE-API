@@ -4,12 +4,11 @@
   :root { --page:#17181b; --ink:#ececee; --muted:#a2a6ae; --line:#303237; --edge:#6d727b; --wash:#202226; --bad:#ff8077; }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 Barlow, system-ui, sans-serif; }
 [hidden] { display: none !important; }
 a { color: inherit; text-underline-offset: 3px; }
 h1, h2, .brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; line-height: 1.1; margin: 0; }
-h1 { font-size: 32px; } h2 { font-size: 22px; } h3 { font-size: 17px; margin: 0 0 6px; } .brand { font-size: 22px; }
+h1 { font-size: 32px; } h2 { font-size: 22px; } h3 { font-size: 17px; margin: 0 0 6px; } .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; text-decoration: none; }
 .lead { margin: 8px 0 28px; color: var(--muted); max-width: 56ch; }
 .note { color: var(--muted); font-size: 14px; max-width: 60ch; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -85,38 +84,6 @@ iframe { display: block; width: 100%; height: 380px; border: 0; color-scheme: no
 #studio summary { margin-bottom: 10px; cursor: pointer; }
 #tplcode textarea { font-family: ui-monospace, monospace; font-size: 13px; }
 
-/* Beranda, ketentuan, privasi */
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-.homenav .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 24px; padding-top: 20px; padding-bottom: 20px; }
-.homenav p { margin: 0; } .homenav nav { display: flex; flex-wrap: wrap; gap: 24px; }
-.homenav a { text-decoration: none; } .homenav a:hover { text-decoration: underline; }
-.hero { padding: 72px 0 96px; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 64px; align-items: center; }
-.hero h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1; margin-bottom: 24px; text-wrap: balance; }
-.hero p { color: var(--muted); font-size: 18px; max-width: 46ch; }
-.hero .note { font-size: 14px; }
-.hero figure { margin: 0; }
-.hero figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); }
-/* Contoh kartu meniru overlay asli (overlay.css). */
-.sample { padding: 16px 20px; background: #232838; color: #fff; border-radius: 14px; border-left: 5px solid #b9a6f2; font-weight: 600; }
-.sample p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 6px 0; font-size: 16px; color: #fff; }
-.sample > b { font: 700 44px/1.1 'Barlow Condensed', sans-serif; color: #b9a6f2; }
-.sample progress { display: block; width: 100%; height: 9px; margin: 10px 0; border: 0; border-radius: 9px; overflow: hidden; appearance: none; background: #fff3; }
-.sample progress::-webkit-progress-bar { background: #fff3; }
-.sample progress::-webkit-progress-value { background: #b9a6f2; }
-.sample progress::-moz-progress-bar { background: #b9a6f2; }
-.band { padding: 56px 0; scroll-margin-top: 16px; }
-.band > .wrap { border-top: 1px solid var(--line); padding-top: 32px; }
-.band h2 { font-size: 30px; margin-bottom: 24px; }
-.band h2:not(:first-child) { font-size: 22px; margin: 28px 0 8px; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px; }
-.cols p { margin: 0; color: var(--muted); } .cols ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
-.games { margin: 40px 0 0; max-width: 72ch; color: var(--muted); } .games b { color: var(--ink); }
-.band ol { margin: 0; padding-left: 20px; max-width: 68ch; }
-.band li { margin-bottom: 10px; }
-footer { border-top: 1px solid var(--line); padding: 24px 0; font-size: 14px; color: var(--muted); }
-footer .brand { color: var(--ink); } footer p { margin: 4px 0; }
-
 #msg { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(92%, 520px); padding: 12px 16px; border-radius: 2px; background: var(--ink); color: var(--page); font-weight: 600; }
 #msg:empty { display: none; }
 #msg.bad { background: #b42318; color: #fff; }
@@ -134,10 +101,7 @@ dialog .actions { justify-content: flex-end; }
   .overlaypick { order: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .overlaypick label, .overlaypick select { grid-column: 1 / -1; width: 100%; min-width: 0; }
   .actions > button { flex: 1 1 auto; }
-  .hero { padding: 32px 0 48px; } .band { padding: 32px 0; }
-  .hero .wrap { grid-template-columns: minmax(0,1fr); gap: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .split { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 0; }
 .split legend { float: left; width: 100%; }

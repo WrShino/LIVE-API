@@ -4,98 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=16">
+<link rel="stylesheet" href="/app.css?v=17">
 <link rel="stylesheet" href="/layout.css?v=3">
-<link rel="icon" href="data:,">
-
-<section id="login" hidden>
-  <header class="homenav"><div class="wrap">
-    <p class="brand">Overlay Game</p>
-    <nav aria-label="Beranda"><a href="#cara-kerja">Cara kerja</a><a href="#ketentuan">Ketentuan pemakaian</a></nav>
-  </div></header>
-
-  <div class="hero"><div class="wrap">
-    <div>
-      <h1>Rank Anda, tampil di layar live.</h1>
-      <p>Overlay Game menampilkan kartu rank di OBS. Hubungkan akun game atau isi sendiri, lalu penonton melihatnya di siaran Anda.</p>
-      <div class="actions">
-        <a class="btn" id="google" href="/auth/google" hidden>Masuk dengan Google</a>
-        <a class="btn" id="discord" href="/auth/discord" hidden>Masuk dengan Discord</a>
-        <a class="btn quiet" id="dev" href="/auth-dev" hidden>Masuk mode coba</a>
-      </div>
-      <p id="nologin" class="note" hidden>Cara masuk belum diatur oleh pengelola.</p>
-      <p class="note">Dengan masuk, Anda menyetujui <a href="#ketentuan">ketentuan pemakaian</a>.</p>
-    </div>
-    <figure>
-      <div class="sample">
-        <p><span>NamaAnda</span><span>Mobile Legends</span></p>
-        <b>Mythical Honor</b>
-        <p class="star">★ 34 / 50</p>
-        <progress value="34" max="50">34 dari 50 bintang</progress>
-        <p><span>Sesi +4 ★ · 5M 1K</span><span>4 menang beruntun</span></p>
-        <p><span>188 menang</span><span>91 kalah</span></p>
-      </div>
-      <figcaption>Contoh kartu di layar penonton.</figcaption>
-    </figure>
-  </div></div>
-
-  <div class="band"><div class="wrap">
-    <h2>Yang bisa ditampilkan</h2>
-    <div class="cols">
-      <div><h3>Rekap sesi Mobile Legends</h3><p>Grafik bintang, menang beruntun, dan sisa bintang menuju target Anda.</p></div>
-      <div><h3>Data rank</h3><p>Rank, bintang, menang dan kalah, serta peringkat global, sesuai yang disediakan tiap game.</p></div>
-      <div><h3>Saran lawan</h3><p>Daftar pendek berisi hero atau item penangkal di bawah kartu rank.</p></div>
-      <div><h3>30 tema kartu</h3><p>Pilih tema siap pakai atau buat sendiri. Pergantian gaya langsung terlihat di OBS.</p></div>
-    </div>
-    <p class="games"><b>Otomatis:</b> Mobile Legends, Dota 2, PUBG (PC/Konsol), CS2 (FACEIT), Valorant, League of Legends, TFT, Apex Legends, Overwatch, Brawlhalla, Deadlock, Chess.com, Lichess, Clash of Clans, Clash Royale, dan Brawl Stars, tergantung pengaturan server. Game lain bisa diisi manual.</p>
-  </div></div>
-
-  <div class="band" id="cara-kerja"><div class="wrap">
-    <h2>Cara kerja</h2>
-    <ol>
-      <li><b>Masuk</b> dengan akun Google atau Discord.</li>
-      <li><b>Hubungkan game</b> di menu Rank otomatis, atau ketik datanya di menu Isi manual.</li>
-      <li><b>Salin alamat overlay</b> dari menu Pasang di OBS.</li>
-      <li><b>Tambahkan sumber Browser</b> di OBS, tempel alamatnya, lalu atur ukuran 450 × 500.</li>
-      <li><b>Mulai live.</b> Perubahan muncul sendiri. Selama overlay terbuka, data otomatis diperbarui berkala, kira-kira tiap 10 sampai 60 detik.</li>
-    </ol>
-  </div></div>
-
-  <div class="band" id="ketentuan"><div class="wrap">
-    <h2>Ketentuan pemakaian</h2>
-    <div class="cols">
-    <div><h3>Akun dan pemakaian</h3>
-    <ul>
-      <li>Hubungkan hanya akun game milik Anda sendiri.</li>
-      <li>Rahasiakan alamat overlay. Kalau terlanjur terlihat, ganti di menu Pasang di OBS.</li>
-      <li>Jangan menampilkan isian yang menghina, menipu, atau melanggar hukum.</li>
-      <li>Jangan membanjiri server atau mencoba mengakses data pengguna lain.</li>
-      <li>Satu pengguna maksimal 5 overlay, dan tiap overlay bisa dibuka di 5 tempat sekaligus.</li>
-    </ul>
-    </div>
-    <div><h3>Data Anda</h3>
-    <ul>
-      <li>Kami menyimpan nama dan ID akun Google atau Discord, isi overlay, serta data sambungan game dalam bentuk terenkripsi.</li>
-      <li>Kode dari surat game tidak disimpan. Login Mobile Legends tidak resmi dari Moonton dan bisa lewat pihak ketiga.</li>
-      <li>Cookie dipakai untuk menjaga Anda tetap masuk, paling lama 30 hari.</li>
-      <li>Tombol Putuskan menghapus sambungan game. Menghapus akun menghapus akun beserta semua overlay.</li>
-    </ul>
-    </div>
-    <div><h3>Batasan layanan</h3>
-    <ul>
-      <li>Layanan disediakan apa adanya. Data bisa terlambat, keliru, atau tidak tersedia, dan akun game bisa terdampak aturan penerbitnya.</li>
-      <li>Overlay Game tidak berafiliasi dengan atau didukung oleh penerbit game mana pun. Nama game adalah milik pemiliknya.</li>
-      <li>Akun yang melanggar ketentuan bisa dibatasi atau dihapus. Ketentuan bisa berubah, dan versi terbaru ada di halaman ini.</li>
-    </ul></div>
-    </div>
-  </div></div>
-
-  <footer><div class="wrap"><p class="brand">Overlay Game</p><p>Tidak berafiliasi dengan penerbit game mana pun.</p><p>© 2026 Overlay Game. Dilarang meniru atau menjual ulang tanpa izin.</p><p><a href="/ketentuan">Ketentuan layanan</a> · <a href="/privasi">Kebijakan privasi</a></p></div></footer>
-</section>
+<link rel="icon" href="/brand.svg" type="image/svg+xml">
 
 <div id="app" hidden>
   <header class="top">
-    <p class="brand">Overlay Game</p>
+    <a class="brand" href="/"><img src="/brand.svg" alt="" width="26" height="26">Overlay Game</a>
     <div class="overlaypick">
       <label for="pick">Overlay</label>
       <select id="pick"></select>
@@ -334,4 +249,4 @@
 <script src="/layout.js?v=2"></script>
 <script src="/custom.js?v=1"></script>
 <script src="/editor.js?v=3"></script>
-<script src="/app.js?v=21"></script>
+<script src="/app.js?v=22"></script>

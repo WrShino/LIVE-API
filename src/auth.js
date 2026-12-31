@@ -34,13 +34,8 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
     await db.query('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
     await db.query(`INSERT INTO sessions VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ${SESSION_DAYS} DAY)`, [sha256(token), user.id]);
     reply.setCookie('sid', token, cookie(SESSION_DAYS * 86400));
-    return reply.redirect('/');
+    return reply.redirect('/otomatis');
   }
-
-  app.get('/api/v1/login-options', async () => ({
-    providers: Object.keys(PROVIDERS).filter((p) => config.oauth[p]?.id),
-    dev: config.devLogin,
-  }));
 
   app.get('/auth/:provider', limit, async (req, reply) => {
     const p = PROVIDERS[req.params.provider];
@@ -59,7 +54,7 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
     const p = PROVIDERS[name];
     const keys = config.oauth[name];
     const { code, state } = req.query;
-    if (!p || !keys?.id || !code || !state || state !== req.cookies.oauth_state) return reply.redirect('/?gagal=1');
+    if (!p || !keys?.id || !code || !state || state !== req.cookies.oauth_state) return reply.redirect('/masuk?gagal=1');
     reply.clearCookie('oauth_state', { path: '/' });
     try {
       const tokenRes = await fetch(p.token, {
@@ -78,7 +73,7 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
       return startSession(reply, name, profile);
     } catch (e) {
       req.log.error(`Login ${name} gagal: ${e.message}`);
-      return reply.redirect('/?gagal=1');
+      return reply.redirect('/masuk?gagal=1');
     }
   });
 

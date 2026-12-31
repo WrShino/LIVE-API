@@ -1,0 +1,24 @@
+<%- include('partials/top') %>
+<div class="page-head"><div class="wrap">
+  <h1>Paket</h1>
+  <p>Fitur utama gratis. Premium menambah kebebasan bentuk tampilan dan mempermudah chat TikTok.</p>
+</div></div>
+<section class="section"><div class="wrap narrow">
+  <table>
+    <thead><tr><th scope="col">Fitur</th><th scope="col">Gratis</th><th scope="col">Premium</th></tr></thead>
+    <tbody>
+<% for (const [name, free, paid] of [
+  ['Kartu rank otomatis dan manual', 'Ya', 'Ya'], ['Rekap sesi Mobile Legends', 'Ya', 'Ya'], ['Saran lawan', 'Ya', 'Ya'],
+  ['30 tema dan warna sendiri', 'Ya', 'Ya'], ['Overlay per akun', '5', '5'], ['Bot Discord', 'Ya', 'Ya'],
+  ['Live chat YouTube dan Twitch', 'Ya', 'Ya'], ['Live chat TikTok', 'API key Euler Stream sendiri', 'Tanpa API key'],
+  ['Template isi sendiri', 'Tidak', 'Ya'], ['HTML dan CSS sendiri', 'Tidak', 'Ya'],
+]) { %>
+      <tr><th scope="row"><%= name %></th><td<% if (free === 'Tidak') { %> class="no"<% } %>><%= free %></td><td><%= paid %></td></tr>
+<% } %>
+    </tbody>
+  </table>
+  <h2>Mengaktifkan premium</h2>
+  <p>Masuk, salin ID akun dari menu Akun, lalu kirim ke pengelola. Biaya dan pembayaran diurus langsung dengan pengelola.</p>
+  <p><b><%= contact %></b></p>
+</div></section>
+<%- include('partials/bottom') %>
