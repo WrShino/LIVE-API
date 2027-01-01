@@ -14,9 +14,9 @@ const PAGES = {
 
 // Tampil di beranda; tambah di paling atas setiap ada fitur baru.
 const UPDATES = [
+  ['2027-01-02', '2 Januari 2027', '200 tema untuk premium', 'Akun gratis memakai tema Gelap dan Putih. Akun premium mendapat 200 tema dan warna sendiri.'],
   ['2027-01-01', '1 Januari 2027', 'Tiga bentuk kartu baru', 'Jejak push, Papan skor, dan Misi target bisa dipilih di menu Tampilan.'],
   ['2026-12-31', '31 Desember 2026', 'Tampilan buatan sendiri', 'Akun premium bisa menyusun isi overlay dari template, atau menulis HTML dan CSS sendiri.'],
-  ['2026-12-31', '31 Desember 2026', 'Status server di dasbor', 'Kondisi server dan waktu respon ke overlay terlihat sebelum Anda mulai live.'],
 ];
 
 module.exports = function siteRoutes(app, { config }) {

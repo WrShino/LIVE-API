@@ -4,6 +4,7 @@ const fastify = require('fastify');
 const authRoutes = require('./auth');
 const siteRoutes = require('./site');
 const { randomToken, sha256, sealer } = require('./security');
+const { FREE_THEMES, screenTheme } = require('../public/themes.js');
 const { EMPTY, AUTO, applyPatch } = require('./overlay-data');
 const { forbidden } = require('../public/custom.js');
 const { createProviders, starDelta } = require('./providers');
@@ -20,7 +21,10 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
   const box = sealer(config.secret);
   const premium = (userId) => !!config.premiumIds?.includes(userId);
   // Premium dicabut: susunan tetap tersimpan, tapi overlay kembali ke tema biasa.
-  const onScreen = (row) => ({ ...EMPTY, ...row?.data, ...(!premium(row?.user_id) && { layout: null, custom: null }) });
+  const onScreen = (row) => {
+    const data = { ...EMPTY, ...row?.data };
+    return premium(row?.user_id) ? data : { ...data, theme: screenTheme(data, false), layout: null, custom: null };
+  };
   // Siaran dalam satu proses. shortcut: satu server saja; pindah ke Redis pub/sub saat server web ditambah.
   const listeners = new Map(); // overlayId -> Set<response>
 
@@ -328,6 +332,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
     const row = await ownOverlay(req);
     const changes = applyPatch({}, req.body || {});
     if ((changes.layout || changes.custom) && !premium(row.user_id)) throw fail(403, 'Tampilan buatan sendiri khusus akun premium.');
+    if (changes.theme && !FREE_THEMES.includes(changes.theme) && !premium(row.user_id)) throw fail(403, 'Tema ini khusus akun premium.');
     if (changes.custom?.mode === 'code') {
       if (req.body.custom.agreed !== true) throw fail(400, 'Setujui ketentuan layanan dulu.');
       const bad = forbidden(changes.custom.html);
