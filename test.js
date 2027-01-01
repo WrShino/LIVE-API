@@ -318,6 +318,16 @@ async function login(app, id) {
   assert.strictEqual((await screen()).layout.w, 800);
   config.premiumIds = [];
   assert.strictEqual((await screen()).layout, null, 'premium dicabut: tampilan biasa');
+  // Tema: gratis hanya Gelap dan Putih, premium 200 tema.
+  const themes = require('./public/themes.js');
+  assert.deepStrictEqual([themes.length, new Set(themes.map((t) => t[0])).size], [200, 200]);
+  const pick = (theme) => req('PATCH', `/api/v1/overlays/${mine.id}`, a, { theme });
+  assert.deepStrictEqual([(await pick('safir-malam')).statusCode, (await pick('custom')).statusCode, (await pick('putih')).statusCode], [403, 403, 200]);
+  config.premiumIds = [account.id];
+  assert.strictEqual((await pick('safir-pastel')).statusCode, 200);
+  assert.strictEqual((await screen()).theme, 'safir-pastel');
+  config.premiumIds = [];
+  assert.strictEqual((await screen()).theme, 'putih', 'premium dicabut: tema terang jadi Putih');
   assert.strictEqual((await patchLayout(null)).statusCode, 200);
 
   // Status server dan waktu respon overlay.

@@ -41,6 +41,11 @@ for (const [id, name, bg, fg, accent] of [...THEMES, ['custom', 'Buat sendiri', 
   label.append(input, span);
   $('theme').append(label);
 }
+let premium = false;
+$('themefind').oninput = () => {
+  const q = $('themefind').value.trim().toLowerCase();
+  for (const label of $('theme').children) label.hidden = !label.textContent.toLowerCase().includes(q);
+};
 const custom = (k) => $('custom').querySelector(`[name=${k}]`);
 
 // Status server, respon browser ini, dan respon overlay yang sedang terbuka.
@@ -75,7 +80,7 @@ function show(overlay) {
   $('form').elements.hideName.checked = !!overlay.data.hideName;
   $('ctitle').value = overlay.data.counterTitle;
   $('clist').value = overlay.data.counters.join('\n');
-  document.querySelector(`[name=theme][value="${overlay.data.theme}"]`).checked = true;
+  document.querySelector(`[name=theme][value="${screenTheme(overlay.data, premium)}"]`).checked = true;
   showShape(overlay.data.shape);
   const s = overlay.data.style;
   if (s) {
@@ -420,6 +425,10 @@ run(async () => {
   myId = me.id;
   editorAccount(me);
   eulerForm(me.premium, me.eulerKey);
+  premium = me.premium;
+  for (const input of document.querySelectorAll('[name=theme]')) input.disabled = !premium && !FREE_THEMES.includes(input.value);
+  $('custom').disabled = !premium;
+  $('themenote').hidden = premium;
   providers = await api('/api/v1/providers');
   $('ptype').replaceChildren(...providers.map((p, i) => {
     const label = document.createElement('label');
