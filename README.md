@@ -34,6 +34,8 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 
 ## Rank otomatis
 
+Data disegarkan tiap 5 menit selama overlay terbuka. Overlay yang tidak ditampilkan 7 hari diputus dari akun gamenya.
+
 | Game | Sumber | Perlu |
 | --- | --- | --- |
 | Mobile Legends | Moonton langsung (tidak didokumentasikan) | `ML_LOGIN_URL`, `ML_INFO_URL` |
@@ -115,4 +117,4 @@ Pengguna harus sudah masuk di website dengan Discord. Data `/rank` adalah data t
 
 ## Premium
 
-Akun premium bisa menyusun bentuk overlay sendiri (menu Tampilan). Pembayaran diurus manual: pembeli mengirim ID akun dari menu Akun, lalu tambahkan ke `PREMIUM_USER_IDS` di `.env` dan jalankan ulang.
+Akun premium bisa menyusun bentuk overlay sendiri (menu Tampilan) dan membuat overlay tanpa batas. Pembayaran diurus manual: pembeli mengirim ID akun dari menu Akun, lalu tambahkan ke `PREMIUM_USER_IDS` di `.env` dan jalankan ulang.

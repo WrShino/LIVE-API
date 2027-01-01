@@ -26,6 +26,12 @@ const SCHEMA = [
     updated_at datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
   )`,
+  // Kapan overlay terakhir ditampilkan (ms). Tabel terpisah supaya database lama tidak perlu diubah.
+  `CREATE TABLE IF NOT EXISTS overlay_seen (
+    overlay_id char(36) PRIMARY KEY,
+    seen_at bigint NOT NULL,
+    FOREIGN KEY (overlay_id) REFERENCES overlays (id) ON DELETE CASCADE
+  )`,
   // API key milik pengguna, terenkripsi. Tabel terpisah supaya database lama tidak perlu diubah.
   `CREATE TABLE IF NOT EXISTS euler_keys (
     user_id char(36) PRIMARY KEY,

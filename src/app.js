@@ -11,7 +11,9 @@ const { createProviders, starDelta } = require('./providers');
 const { createChat } = require('./chat');
 const { botRoutes } = require('./discord');
 
-const MAX_OVERLAYS = 5;
+const MAX_OVERLAYS = 5; // akun gratis; premium tanpa batas
+const REFRESH_MS = 5 * 60000;
+const IDLE_MS = 7 * 86400000; // tidak ditampilkan selama ini = akun game diputus
 const MAX_VIEWERS = 5; // koneksi serentak per overlay
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode, expose: true });
@@ -108,7 +110,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
     return db.tx(async (query) => {
       await query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
       const [{ n }] = await query('SELECT count(*) AS n FROM overlays WHERE user_id = ? FOR UPDATE', [userId]);
-      if (n >= MAX_OVERLAYS) throw fail(400, `Maksimal ${MAX_OVERLAYS} overlay.`);
+      if (n >= MAX_OVERLAYS && !premium(userId)) throw fail(400, `Maksimal ${MAX_OVERLAYS} overlay.`);
       const id = randomUUID();
       await query('INSERT INTO overlays (id, user_id, token_hash, token_enc, data, updated_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))',
         [id, userId, sha256(token), box.seal(token), JSON.stringify(EMPTY)]);
@@ -191,10 +193,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
       for (const id of [...listeners.keys()]) {
         const [row] = await db.query('SELECT * FROM overlays WHERE id = ? AND source IS NOT NULL', [id]);
         if (!row) continue;
-        const { type, checkedAt, error } = row.source;
-        const every = providers[type]?.every;
-        // Setelah gagal, tunggu minimal 1 menit supaya sumber data tidak dibanjiri.
-        if (!every || now - checkedAt < (error ? Math.max(every, 60000) : every)) continue;
+        const { type, checkedAt } = row.source;
+        if (!providers[type] || now - checkedAt < REFRESH_MS) continue;
         const queue = `${type}:${row.source.lane || ''}`; // key milik sendiri = antrean sendiri
         due.set(queue, [...(due.get(queue) || []), row]);
       }
@@ -216,6 +216,24 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
   const timer = setInterval(refreshDue, 2000);
   timer.unref();
   app.addHook('onClose', async () => clearInterval(timer));
+
+  const seen = (id, now = Date.now()) =>
+    db.query('INSERT INTO overlay_seen (overlay_id, seen_at) VALUES (?, ?) ON DUPLICATE KEY UPDATE seen_at = VALUES(seen_at)', [id, now]);
+  async function dropIdle(now = Date.now()) {
+    try {
+      for (const id of [...listeners.keys()]) await seen(id, now); // yang sedang terbuka tidak dianggap menganggur
+      // Overlay yang belum punya catatan (data lama) mulai dihitung sekarang.
+      await db.query('INSERT IGNORE INTO overlay_seen (overlay_id, seen_at) SELECT id, ? FROM overlays WHERE source IS NOT NULL', [now]);
+      await db.query('UPDATE overlays JOIN overlay_seen ON overlay_id = id SET source = NULL WHERE seen_at < ?', [now - IDLE_MS]);
+    } catch (e) {
+      app.log.error(e);
+    }
+  }
+  app.decorate('dropIdle', dropIdle);
+  const sweep = setInterval(dropIdle, 3600000);
+  sweep.unref();
+  app.addHook('onClose', async () => clearInterval(sweep));
+  dropIdle(); // server yang sering dijalankan ulang tetap membersihkan
 
   const codes = new Map(); // batas kirim kode: 3 per jam per pengguna dan per akun game, jeda 1 menit per akun game
   function allowCode(user, account) {
@@ -264,6 +282,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
     const source = { id: randomToken(), type, params: box.seal(JSON.stringify(params)), checkedAt: Date.now(), error: '', lane: provider.lane?.(params) || '', level: result.level };
     await db.query('UPDATE overlays SET source = ?, data = JSON_MERGE_PATCH(data, ?), updated_at = UTC_TIMESTAMP(3) WHERE id = ?',
       [JSON.stringify(source), JSON.stringify({ ...blank, nameAs: '', hidden: '', ...changes }), row.id]);
+    await seen(row.id);
     const next = await byId(row.id);
     publish(row.id, onScreen(next));
     return view(next);
@@ -403,6 +422,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
     if (set.size >= MAX_VIEWERS) throw fail(429, 'Overlay ini dibuka di terlalu banyak tempat.');
     if (reply.raw.destroyed) return reply; // penonton sudah pergi saat database dibaca
     listeners.set(row.id, set.add(reply.raw));
+    seen(row.id).catch((e) => app.log.error(e));
 
     reply.hijack();
     reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });

@@ -270,8 +270,8 @@ function list(selectedId) {
   $('pick').replaceChildren(...overlays.map((o, i) => new Option((o.data.nameAs || o.data.name) ? `${i + 1} (${o.data.nameAs || o.data.name})` : `${i + 1}`, o.id)));
   const chosen = overlays.find((o) => o.id === selectedId) || overlays[0];
   $('pick').value = chosen.id;
-  $('add').disabled = overlays.length >= 5; // sama dengan MAX_OVERLAYS di server
-  $('add').textContent = `Tambah (${overlays.length}/5)`;
+  $('add').disabled = !premium && overlays.length >= 5; // sama dengan MAX_OVERLAYS di server
+  $('add').textContent = premium ? `Tambah (${overlays.length})` : `Tambah (${overlays.length}/5)`;
   show(chosen);
 }
 

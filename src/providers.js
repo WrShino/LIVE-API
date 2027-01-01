@@ -172,7 +172,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     nextRank,
     label: 'Mobile Legends',
     locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'info', ...(api.stats && api.heroes ? ['heroPower'] : [])],
-    every: 10000,
     credit: 'live.mangadx.biz.id. Game data © Moonton.',
     needsCode: true,
     enabled: !mlOff && !!(mlDirect.login && mlDirect.info),
@@ -250,7 +249,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const pubg = {
     label: 'PUBG (PC/Konsol)',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'topGlobal', 'info'],
-    every: 60000,
     enabled: !!keys.pubg,
     fields: [
       { name: 'username', label: 'Username (huruf besar/kecil berpengaruh)' },
@@ -304,7 +302,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const dota = {
     label: 'Dota 2',
     locks: ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'topGlobal'],
-    every: 60000,
     credit: 'Data dari OpenDota',
     enabled: true,
     fields: [{ name: 'steam', label: 'Friend ID Dota atau link profil Steam /profiles/…' }],
@@ -332,7 +329,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const faceit = {
     label: 'CS2 (FACEIT)',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
-    every: 15000,
     credit: 'Data dari FACEIT',
     enabled: !!keys.faceit,
     fields: [{ name: 'nickname', label: 'Nickname FACEIT' }],
@@ -358,7 +354,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const supercell = (label, host, key, locks, toCard) => ({
     label,
     locks: ['game', 'name', 'rank', 'info', ...locks],
-    every: 15000,
     credit: 'Tidak resmi dan tidak didukung Supercell',
     enabled: !!key,
     fields: [{ name: 'tag', label: 'Player tag (contoh #2PP0LQ)' }],
@@ -379,7 +374,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const chess = {
     label: 'Chess.com',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
-    every: 60000,
     credit: 'Data dari Chess.com',
     enabled: true,
     fields: [{ name: 'username', label: 'Username Chess.com' }, { name: 'mode', label: 'Mode', options: ['auto', ...chessModes] }],
@@ -410,7 +404,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const lichess = {
     label: 'Lichess',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
-    every: 60000,
     credit: 'Data dari Lichess',
     enabled: true,
     fields: [{ name: 'username', label: 'Username Lichess' }, { name: 'mode', label: 'Mode', options: ['auto', ...lichessModes] }],
@@ -438,7 +431,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const apex = {
     label: 'Apex Legends',
     locks: ['game', 'name', 'rank', 'topGlobal', 'info'],
-    every: 60000,
     credit: 'Data dari apexlegendsstatus.com',
     enabled: !!keys.apex,
     fields: [{ name: 'player', label: 'Nama EA (bukan nama Steam)' }, { name: 'platform', label: 'Platform', options: apexPlatforms }],
@@ -464,7 +456,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const overwatch = {
     label: 'Overwatch',
     locks: ['game', 'name', 'rank', 'info'],
-    every: 60000,
     credit: 'Data dari OverFast, tidak didukung Blizzard',
     enabled: true,
     fields: [{ name: 'battletag', label: 'BattleTag', join: '#' }, { name: 'role', label: 'Peran', options: ['auto', ...owRoles] }, { name: 'platform', label: 'Platform', options: ['auto', ...owPlatforms] }],
@@ -494,7 +485,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const brawlhalla = {
     label: 'Brawlhalla',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
-    every: 60000,
     credit: 'Data dari Brawlhalla API',
     enabled: !!keys.brawlhalla,
     fields: [{ name: 'brawlhallaId', label: 'Brawlhalla ID (lihat profil di game)' }],
@@ -521,7 +511,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const deadlock = {
     label: 'Deadlock',
     locks: ['game', 'name', 'rank', 'info'],
-    every: 60000,
     credit: 'Data dari deadlock-api.com',
     enabled: true,
     fields: [{ name: 'steam', label: 'Friend ID Steam atau link profil /profiles/…' }],
@@ -569,7 +558,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
   const valorant = {
     label: 'Valorant',
     locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
-    every: 60000,
     credit: 'Tidak resmi dan tidak didukung Riot Games',
     enabled: true, // tanpa key pengelola pun streamer bisa memakai key sendiri
     fields: [RIOT_ID, { name: 'apiKey', label: `Key HenrikDev Anda${keys.valorant ? ' (boleh kosong)' : ''}, dari api.henrikdev.xyz/dashboard`, secret: true, optional: !!keys.valorant }],
@@ -609,7 +597,6 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     return {
       label,
       locks: ['game', 'name', 'rank', 'wins', 'losses', 'info'],
-      every: 60000,
       credit: 'Tidak didukung oleh Riot Games',
       enabled: !!key,
       fields: [RIOT_ID, { name: 'platform', label: 'Server (sg2 = Asia Tenggara)', options: ['auto', ...riotPlatforms] }],
