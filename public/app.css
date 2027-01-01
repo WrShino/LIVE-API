@@ -1,7 +1,7 @@
 /* Minimalis: satu warna tinta, garis tipis, tanpa gradasi dan bayangan. Merah hanya untuk tanda "tayang". */
-:root { --page:#fff; --ink:#16181d; --muted:#5f646d; --line:#e2e3e6; --edge:#8d929b; --wash:#f4f4f5; --tally:#d92d20; --bad:#b42318; color-scheme: light dark; }
+:root { --page:#fff; --ink:#16181d; --muted:#5f646d; --line:#e2e3e6; --edge:#8d929b; --wash:#f4f4f5; --tally:#d92d20; --bad:#b42318; --screen:#e4e6ec; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) {
-  :root { --page:#17181b; --ink:#ececee; --muted:#a2a6ae; --line:#303237; --edge:#6d727b; --wash:#202226; --bad:#ff8077; }
+  :root { --page:#17181b; --ink:#ececee; --muted:#a2a6ae; --line:#303237; --edge:#6d727b; --wash:#202226; --bad:#ff8077; --screen:#3a3d43; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 Barlow, system-ui, sans-serif; }
@@ -57,10 +57,9 @@ aside { position: sticky; top: 16px; }
 .monitorhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 #tally { font-size: 14px; font-weight: 600; }
 #tally:not(:empty)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--tally); }
-/* Latar pratinjau sengaja netral gelap di kedua mode, supaya kartu terang maupun gelap terbaca. */
-.monitor { position: relative; padding: 18px; background: #3a3d43; }
+.monitor { position: relative; padding: 18px; background: var(--screen); }
 iframe { display: block; width: 100%; height: 380px; border: 0; color-scheme: normal; }
-#empty { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; padding: 48px; text-align: center; color: #dcdde0; }
+#empty { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; padding: 48px; text-align: center; color: var(--muted); }
 .connected { border-left: 2px solid var(--tally); padding: 2px 0 2px 16px; margin-bottom: 28px; }
 .connected button { margin: 0 6px 6px 0; }
 .connected p { margin: 0 0 10px; } .connected p:last-child { margin: 8px 0 0; }
@@ -73,7 +72,7 @@ iframe { display: block; width: 100%; height: 380px; border: 0; color-scheme: no
 /* Tampilan buatan sendiri */
 #studio { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
 #studio h2 small { font: 400 14px Barlow, sans-serif; color: var(--muted); margin-left: 8px; }
-.tplstage { position: relative; margin: 14px 0; background: #3a3d43; overflow: hidden; }
+.tplstage { position: relative; margin: 14px 0; background: var(--screen); overflow: hidden; }
 #tplframe { position: absolute; top: 10px; left: 10px; border: 0; transform-origin: top left; color-scheme: normal; pointer-events: none; }
 .tplfills { margin-top: 0; }
 .tplfills > button { flex: 0 0 auto; padding: 6px 12px; }
@@ -115,7 +114,7 @@ dialog .actions { justify-content: flex-end; }
 .recentbox .actions { margin: 0; }
 .recentbox .actions > button { flex: 0 0 auto; padding: 6px 12px; }
 
-#chatpreview { display: block; width: 100%; height: 280px; margin-top: 16px; border: 0; border-radius: 10px; background: #373c43; }
+#chatpreview { display: block; width: 100%; height: 280px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--screen); }
 #eulerform { margin: 32px 0 24px; }
 .health:empty { display: none; }
 .health::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #2e9e6b; }

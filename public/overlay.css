@@ -1,74 +1,84 @@
 body { margin: 0; overflow: hidden; background: transparent; font: 600 17px/1.35 Barlow, system-ui, sans-serif; }
-#box { --c: #38e1c6; --bg: #161a24; --fg: #fff; --r: 0px; position: relative; overflow: hidden; box-sizing: border-box; width: 400px; padding: 16px 20px; border-left: 3px solid var(--c); border-radius: var(--r); background: var(--bg); color: var(--fg); }
-#box.nobar { border-left: 0; }
+#box { --c: #21d4c2; --on: #0b0c0e; --bg: #0b0c0e; --fg: #fff; --r: 0px; --soft: rgba(128,128,128,.18); position: relative; overflow: hidden; box-sizing: border-box; width: 440px; border-radius: var(--r); background: var(--bg); color: var(--fg); font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.1; text-transform: uppercase; }
+#box.nobar { --bar: 0px; }
 #box.clear { text-shadow: 0 1px 3px #000, 0 0 2px #000; }
-.head { display: flex; justify-content: space-between; gap: 10px; }
-#name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#game { white-space: nowrap; }
-.main { display: flex; gap: 14px; align-items: center; margin: 8px 0; }
-#icon { width: 64px; height: 64px; object-fit: contain; }
+#icon { width: 48px; height: 48px; object-fit: contain; }
 #box:not(.icon) #icon { display: none; }
-.body { min-width: 0; }
-#rank { font: 700 42px/1.1 'Barlow Condensed', sans-serif; color: var(--c); }
-progress { display: block; width: 100%; height: 3px; margin: 10px 0; border: 0; appearance: none; background: #8884; }
-progress::-webkit-progress-bar { background: #8884; }
-progress::-webkit-progress-value { background: var(--c); }
-.wl { display: flex; justify-content: space-between; }
-.chips { display: flex; flex-wrap: wrap; column-gap: 16px; margin-top: 8px; font-weight: 400; }
-#counterTitle { margin-top: 10px; }
-ul { margin: 4px 0 0; padding-left: 20px; font-weight: 400; }
-#credit { margin-top: 8px; font-size: 11px; font-weight: 400; opacity: .6; }
+#need, #mission, #ladder, #seg, #card progress, #goal, #today, #spark, .recent { display: none; }
+#name, #rank { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#game { font-size: .8em; font-weight: 600; opacity: .7; white-space: nowrap; }
+#stars { font-size: 1.9em; white-space: nowrap; }
+#starsMax { opacity: .6; }
+.M { background: #22d67f; color: #04200f; }
+.K { background: #ff3b4e; color: #fff; }
+.wl b { font-size: 1.3em; }
+#winbox b { color: #22d67f; } #losebox b { color: #ff5566; }
+#box.light #winbox b { color: #08743f; } #box.light #losebox b { color: #b3121f; }
+#session > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+
+/* Jejak push */
+#box[data-shape=jejak] #card { padding: 12px 16px; border-top: var(--bar, 6px) solid var(--c); }
+[data-shape=jejak] .head { display: flex; justify-content: space-between; gap: 10px; opacity: .75; }
+[data-shape=jejak] .main { display: flex; align-items: center; gap: 10px; }
+[data-shape=jejak] .body { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+[data-shape=jejak] #rank { font-size: 2em; }
+[data-shape=jejak] #stars { color: var(--c); }
+[data-shape=jejak] #starsMax { display: none; }
+[data-shape=jejak] #ladder { display: block; position: relative; height: 100px; margin: 8px 0; border-bottom: 2px solid var(--soft); }
+#ladder i { position: absolute; width: 38px; line-height: 24px; text-align: center; font-style: normal; font-size: .9em; text-shadow: none; }
+#ladder span { position: absolute; left: 0; bottom: 38px; opacity: .6; }
+#ladder .flag { position: absolute; right: 0; top: 0; bottom: 6px; width: 58px; display: flex; flex-direction: column; justify-content: center; text-align: center; border: 2px dashed var(--c); color: var(--c); font-size: .8em; }
+#ladder .flag b { font-size: 2em; }
+[data-shape=jejak] .wl { display: flex; gap: 18px; margin-top: 6px; }
+
+/* Papan skor: satu bilah untuk tepi atas layar */
+#box[data-shape=papan] { width: max-content; min-width: 420px; }
+[data-shape=papan] #card { display: flex; align-items: stretch; min-height: 72px; }
+[data-shape=papan] .main { order: -1; display: flex; align-items: center; gap: 8px; padding: 6px 34px 6px 16px; background: var(--c); color: var(--on); text-shadow: none; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+[data-shape=papan] .body { max-width: 240px; }
+[data-shape=papan] #rank { font-size: .85em; }
+[data-shape=papan] .body:has(#starline[hidden]) #rank { font-size: 2em; }
+[data-shape=papan] #starsMax { font-size: 1em; }
+[data-shape=papan] .head { display: flex; flex-direction: column-reverse; justify-content: center; padding: 6px 20px 6px 6px; }
+[data-shape=papan] #name { max-width: 260px; font-size: 1.9em; }
+[data-shape=papan] .wl { flex: 1; justify-content: center; display: flex; align-items: center; gap: 14px; padding: 6px 18px; background: var(--soft); border-left: var(--bar, 3px) solid var(--c); }
+[data-shape=papan] .wl > div { display: flex; flex-direction: column; align-items: center; font-size: .75em; }
+[data-shape=papan] .wl b { font-size: 2.1em; }
+[data-shape=papan] .recent:has(i) { display: flex; align-items: center; padding: 0 16px; }
+[data-shape=papan] #last, [data-shape=papan] #session { display: none; }
+#form { display: flex; gap: 4px; }
+#form i { width: 14px; height: 28px; font-size: 0; }
+
+/* Misi target */
+#box[data-shape=misi] { width: 520px; }
+[data-shape=misi] #card { display: grid; grid-template-columns: 140px auto minmax(0,1fr); column-gap: 12px; align-content: center; padding-right: 18px; }
+[data-shape=misi] #need { grid-column: 1; grid-row: 1 / 7; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; background: var(--c); color: var(--on); text-shadow: none; }
+#need b { font-size: 4.6em; line-height: .9; }
+[data-shape=misi] #card > :not(#need) { grid-column: 2 / 4; margin-left: 6px; }
+[data-shape=misi] #card > .head { grid-column: 2; }
+[data-shape=misi] #card > .main { grid-column: 3; margin-left: 0; }
+[data-shape=misi] #mission { display: block; order: -1; padding-top: 12px; font-size: 1.7em; }
+[data-shape=misi] .head { display: flex; gap: 10px; opacity: .75; }
+[data-shape=misi] #game, [data-shape=misi] #icon, [data-shape=misi] #starsMax, [data-shape=misi] .wl { display: none; }
+[data-shape=misi] .body { display: flex; gap: 10px; opacity: .75; }
+[data-shape=misi] #stars { font-size: 1em; }
+[data-shape=misi] #seg { display: flex; gap: 3px; margin: 8px 0; }
+#seg i { flex: 1; height: 26px; background: var(--soft); }
+#seg .on { background: var(--fg); } #seg .new { background: var(--c); }
+[data-shape=misi] #session { padding-bottom: 10px; }
+[data-shape=misi] #card { padding-bottom: 0; min-height: 140px; }
+
+/* Di bawah kartu: data tambahan dan saran */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 16px; }
+.chips div { margin-bottom: 8px; padding: 2px 10px; background: var(--soft); font-size: .85em; }
+#counterTitle { padding: 8px 16px 0; border-top: 3px solid var(--c); }
+ul { margin: 4px 0 10px; padding: 0 16px 0 34px; font-weight: 600; }
+#credit { padding: 0 16px 6px; font: 400 11px Barlow, sans-serif; text-transform: none; opacity: .6; }
 #credit:empty, #counterTitle:empty, ul:empty, .chips div:empty { display: none; }
 [hidden] { display: none !important; }
-#box { position: relative; }
-.recent { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
-#form { display: flex; gap: 4px; }
-#form i { width: 22px; height: 22px; border-radius: 2px; font: 700 13px/22px Barlow, sans-serif; text-align: center; color: #fff; text-shadow: none; }
-.M { background: #1f9d57; }
-.K { background: #d93a50; }
-.recent:not(:has(i)) { display: none; }
-#today { margin-bottom: 6px; font-size: 15px; }
-#today:empty { display: none; }
 #banner { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 700 64px 'Barlow Condensed', sans-serif; color: #fff; }
 #stage #banner { z-index: 2; }
 #stage > #banner { position: absolute; inset: 0; }
-
-.wl { justify-content: flex-start; gap: 20px; }
-.wl b { font: 700 22px 'Barlow Condensed', sans-serif; }
-#winbox b { color: #2fb36b; } #losebox b { color: #e5536a; }
-#goal { margin-bottom: 8px; font-size: 15px; }
-#goal:empty { display: none; }
-#session { margin-bottom: 8px; font-size: 14px; }
-#session > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-#streak { font-weight: 700; }
-#spark { display: block; width: 100%; height: 24px; margin-top: 4px; }
-#sparkline { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; }
-
-/* Isi kartu: kepala berwarna rank, tiap data dalam blok lembut. Baris rgba jadi cadangan OBS lama tanpa color-mix. */
-#box { --soft: rgba(128,128,128,.14); --soft: color-mix(in srgb, var(--fg) 7%, transparent); --tint: rgba(128,128,128,.2); --tint: color-mix(in srgb, var(--c) 20%, transparent); border-left-width: 5px; }
-.head { align-items: center; margin: -16px -20px 12px; padding: 10px 20px; background: var(--tint); }
-#game { font-size: 14px; font-weight: 600; opacity: .8; }
-.main { margin: 0 0 4px; }
-#rank { color: var(--c); color: color-mix(in srgb, var(--c) 85%, var(--fg)); }
-#box.light #rank { color: color-mix(in srgb, var(--c) 55%, var(--fg)); }
-#starline { font-size: 19px; }
-progress, progress::-webkit-progress-bar, progress::-webkit-progress-value { height: 9px; border-radius: 9px; }
-progress { overflow: hidden; }
-#session { padding: 9px 12px; border-radius: 10px; background: var(--soft); }
-.wl { gap: 8px; }
-.wl > div { flex: 1; padding: 6px 12px; border-radius: 10px; text-align: center; }
-#winbox { background: rgba(74,180,130,.16); } #losebox { background: rgba(224,108,125,.16); }
-#winbox b { color: #4cb98a; } #losebox b { color: #df7283; }
-#box.light #winbox b { color: #23805a; } #box.light #losebox b { color: #b34256; }
-.chips { gap: 6px; }
-.chips div { padding: 3px 10px; border-radius: 8px; background: var(--soft); font-size: 15px; }
-#counterTitle { padding-top: 8px; border-top: 2px solid var(--tint); }
-.M { background: #3a9a73; } .K { background: #c75d70; }
-#form i { border-radius: 6px; }
-/* Polos / latar tembus: tanpa blok, supaya tidak mengotori video. */
-#box.clear { --soft: transparent; --tint: transparent; }
-#box.clear #winbox, #box.clear #losebox { background: none; }
-
 /* Animasi naik/turun bintang dan rank (rankfx.js). Warnanya mengikuti tema kartu. */
 #promo { position: absolute; inset: 0; z-index: 3; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--solid, #161a24); color: var(--fg, #fff); text-align: center; text-shadow: none; }
 #promo[hidden] { display: none; }
@@ -86,3 +96,6 @@ progress { overflow: hidden; }
 #frame { position: relative; overflow: hidden; transform-origin: top left; }
 #frame iframe { display: block; border: 0; }
 #frame > #banner { position: absolute; inset: 0; }
+#promo.flat .scene { width: 520px; height: 72px; flex-direction: row; gap: 16px; }
+#promo.flat .badge { width: 52px; height: 52px; }
+#promo.flat .fxname { font-size: 30px; }

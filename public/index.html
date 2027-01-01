@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=17">
+<link rel="stylesheet" href="/app.css?v=18">
 <link rel="stylesheet" href="/layout.css?v=3">
 <link rel="icon" href="/brand.svg" type="image/svg+xml">
 
@@ -129,6 +129,14 @@
       <section data-page="/tampilan">
         <h1>Tampilan</h1>
         <p class="lead">Pilih gaya kartu. OBS berubah sendiri, tidak perlu dipasang ulang.</p>
+        <fieldset><legend>Bentuk kartu</legend>
+          <div id="shape" class="choices">
+            <label><input type="radio" name="shape" value="jejak"><span>Jejak push</span></label>
+            <label><input type="radio" name="shape" value="papan"><span>Papan skor</span></label>
+            <label><input type="radio" name="shape" value="misi"><span>Misi target</span></label>
+          </div>
+          <p class="note" id="shapenote"></p>
+        </fieldset>
         <fieldset><legend>Gaya kartu</legend>
           <div id="theme" class="choices"></div>
         </fieldset>
@@ -245,8 +253,8 @@
   </form>
 </dialog>
 <div id="msg" role="status"></div>
-<script src="/themes.js?v=6"></script>
+<script src="/themes.js?v=7"></script>
 <script src="/layout.js?v=2"></script>
 <script src="/custom.js?v=1"></script>
 <script src="/editor.js?v=3"></script>
-<script src="/app.js?v=22"></script>
+<script src="/app.js?v=23"></script>

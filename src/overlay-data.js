@@ -1,4 +1,5 @@
 const TEXT = ['game', 'name', 'rank', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'counterTitle', 'form', 'last', 'today', 'lastAt', 'nameAs', 'hideName', 'hidden', 'goal', 'sessWin', 'sessLose', 'streak', 'trail', 'chatYoutube', 'chatTiktok', 'chatTwitch'];
+const SHAPES = ['jejak', 'papan', 'misi'];
 const THEMES = [...require('../public/themes.js').map((t) => t[0]), 'custom'];
 const { cleanLayout } = require('../public/layout.js');
 const { checkChannel, FIELDS: CHAT } = require('./chat');
@@ -18,7 +19,7 @@ function cleanStyle(s) {
     icon: s.icon === true,
   };
 }
-const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ''])), counters: [], theme: 'neon', rankIcon: '', credit: '', custom: null };
+const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ''])), counters: [], theme: 'neon', shape: 'jejak', rankIcon: '', credit: '', custom: null };
 // Field yang berasal dari sumber otomatis; dikosongkan saat menghubungkan akun.
 const AUTO = ['game', 'name', 'rank', 'rankIcon', 'credit', 'stars', 'starsMax', 'wins', 'losses', 'heroPower', 'topGlobal', 'info', 'form', 'last', 'today', 'lastAt', 'sessWin', 'sessLose', 'streak', 'trail'];
 
@@ -28,6 +29,7 @@ function applyPatch(data, patch) {
   for (const k of TEXT) if (typeof patch[k] === 'string') next[k] = patch[k].trim().slice(0, 80);
   for (const [platform, field] of Object.entries(CHAT)) if (typeof patch[field] === 'string') checkChannel(platform, next[field]);
   if (Array.isArray(patch.counters)) next.counters = patch.counters.slice(0, 8).map((v) => String(v).slice(0, 80));
+  if (SHAPES.includes(patch.shape)) next.shape = patch.shape;
   if (THEMES.includes(patch.theme)) next.theme = patch.theme;
   if (patch.style && typeof patch.style === 'object') next.style = cleanStyle(patch.style);
   // null = kembali ke tema biasa.
