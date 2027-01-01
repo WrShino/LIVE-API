@@ -12,12 +12,19 @@ const PAGES = {
   '/privasi': ['privasi', 'Kebijakan privasi', 'Data yang disimpan Overlay Game dan pilihan Anda.'],
 };
 
+// Tampil di beranda; tambah di paling atas setiap ada fitur baru.
+const UPDATES = [
+  ['2026-12-31', '31 Desember 2026', 'Tampilan buatan sendiri', 'Akun premium bisa menyusun isi overlay dari template, atau menulis HTML dan CSS sendiri.'],
+  ['2026-12-31', '31 Desember 2026', 'Status server di dasbor', 'Kondisi server dan waktu respon ke overlay terlihat sebelum Anda mulai live.'],
+  ['2026-12-31', '31 Desember 2026', 'Live chat gabungan', 'Komentar YouTube, TikTok, dan Twitch tampil dalam satu kotak di layar.'],
+];
+
 module.exports = function siteRoutes(app, { config }) {
   const views = path.join(__dirname, 'views');
   const render = (name, locals) => {
     const filename = path.join(views, `${name}.ejs`);
     return ejs.render(fs.readFileSync(filename, 'utf8'), {
-      current: '', title: '', description: '', member: false, gagal: false,
+      updates: UPDATES, current: '', title: '', description: '', member: false, gagal: false,
       contact: config.contact || 'Pengelola belum mengisi kontak.',
       providers: ['google', 'discord'].filter((p) => config.oauth[p]?.id),
       dev: config.devLogin,

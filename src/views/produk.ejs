@@ -31,7 +31,7 @@
     <p>Samakan kartu dengan warna kanal Anda.</p>
     <ul><li>30 tema siap pakai</li><li>Warna, kepekatan latar, dan sudut bisa diatur</li><li>Premium: susun isi dari template, atau tulis HTML dan CSS sendiri</li></ul></div>
   <div class="shot swatches" aria-label="Contoh warna tema">
-    <span class="t1">Gelap</span><span class="t2">Terang</span><span class="t3">Navy</span><span class="t4">Mint</span><span class="t5">Sakura</span><span class="t6">Emas</span><span class="t7">Cyber</span><span class="t8">Kopi</span><span class="t9">Langit</span>
+    <%- include('partials/swatches') %>
   </div>
 </div></section>
 
@@ -39,10 +39,7 @@
   <div><h2>Bot Discord</h2>
     <p>Untuk akun yang masuk dengan Discord, selama bot diaktifkan pengelola.</p>
     <ul><li><code>/rank</code> menampilkan kartu rank Anda di kanal</li><li><code>/overlay</code> mengirim alamat overlay, hanya terlihat oleh Anda</li></ul></div>
-  <div class="shot"><div class="m-discord">
-    <p class="cmd">/rank</p>
-    <div><p class="m-name">NamaAnda</p><p>Mobile Legends · Mythical Honor</p><p class="m-fields"><span><b>Bintang</b>34</span><span><b>Menang</b>188</span><span><b>Kalah</b>91</span></p></div>
-  </div></div>
+  <div class="shot"><%- include('partials/discord') %></div>
 </div></section>
 
 <section class="closing"><div class="wrap">

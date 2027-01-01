@@ -1,40 +1,54 @@
 <%- include('partials/top') %>
-<section class="hero"><div class="wrap">
-  <div class="hero-text">
-    <h1>Rank Anda, tampil di layar live.</h1>
-    <p>Kartu rank, rekap sesi, dan live chat untuk siaran Anda. Pasang satu alamat di OBS, lalu biarkan datanya berjalan sendiri.</p>
-    <div class="actions">
-      <a class="btn" href="<%= member ? '/otomatis' : '/masuk' %>"><%= member ? 'Buka dasbor' : 'Mulai pakai' %></a>
-      <a class="btn quiet" href="/produk">Lihat produk</a>
-    </div>
+<% const go = member ? '/otomatis' : '/masuk', label = member ? 'Buka dasbor' : 'Mulai pakai'; %>
+<section class="showcase" aria-label="Sorotan">
+  <input type="radio" name="sorotan" id="s-rank" checked><input type="radio" name="sorotan" id="s-sesi"><input type="radio" name="sorotan" id="s-chat">
+  <div class="slide p-rank"><div class="wrap">
+    <div><h1>Rank Anda, tampil di layar live.</h1>
+      <p>Penonton langsung tahu Anda sedang push sampai mana, tanpa perlu bertanya di chat.</p>
+      <div class="actions"><a class="btn" href="<%= go %>"><%= label %></a><a class="btn quiet" href="/produk#kartu-rank">Tentang kartu rank</a></div></div>
+    <div class="visual"><%- include('partials/card') %></div>
+  </div></div>
+  <div class="slide p-sesi"><div class="wrap">
+    <div><h2>Setiap bintang punya cerita.</h2>
+      <p>Rekap sesi Mobile Legends memperlihatkan naik turunnya push rank Anda hari ini.</p>
+      <div class="actions"><a class="btn" href="<%= go %>"><%= label %></a><a class="btn quiet" href="/produk#rekap-sesi">Tentang rekap sesi</a></div></div>
+    <div class="visual"><%- include('partials/session') %></div>
+  </div></div>
+  <div class="slide p-chat"><div class="wrap">
+    <div><h2>Tiga platform, satu kotak chat.</h2>
+      <p>Komentar YouTube, TikTok, dan Twitch berkumpul di layar siaran Anda.</p>
+      <div class="actions"><a class="btn" href="<%= go %>"><%= label %></a><a class="btn quiet" href="/produk#live-chat">Tentang live chat</a></div></div>
+    <div class="visual"><%- include('partials/chat') %></div>
+  </div></div>
+  <div class="switcher"><div class="wrap">
+    <label for="s-rank"><b>Kartu rank</b><span>Rank, bintang, menang, kalah</span></label>
+    <label for="s-sesi"><b>Rekap sesi</b><span>Perjalanan push hari ini</span></label>
+    <label for="s-chat"><b>Live chat</b><span>Gabungan tiga platform</span></label>
+  </div></div>
+</section>
+
+<section class="section"><div class="wrap split">
+  <div><h2>Sekilas Overlay Game</h2>
+    <p class="lede">Layanan overlay untuk streamer game. Satu dasbor mengatur apa yang dilihat penonton di siaran Anda, dan perubahannya muncul di OBS tanpa memasang ulang.</p></div>
+  <dl class="figures">
+    <div><dt>Game dengan data otomatis</dt><dd>16</dd></div>
+    <div><dt>Tema siap pakai</dt><dd>30</dd></div>
+    <div><dt>Platform live chat</dt><dd>3</dd></div>
+    <div><dt>Overlay per akun</dt><dd>5</dd></div>
+  </dl>
+</div></section>
+
+<section class="section tint"><div class="wrap">
+  <h2>Produk kami</h2>
+  <div class="tiles">
+    <a class="tile wide k-rank" href="/produk#kartu-rank"><span><b>Kartu rank</b>Dari akun game, atau Anda ketik sendiri.</span><div class="visual" aria-hidden="true"><%- include('partials/card') %></div></a>
+    <a class="tile k-chat" href="/produk#live-chat"><span><b>Live chat gabungan</b>Komentar dalam satu kotak.</span><div class="visual" aria-hidden="true"><%- include('partials/chat') %></div></a>
+    <a class="tile k-tema" href="/produk#tampilan"><span><b>Tema dan tampilan sendiri</b>Samakan dengan warna kanal Anda.</span><div class="visual swatches" aria-hidden="true"><%- include('partials/swatches') %></div></a>
+    <a class="tile wide k-bot" href="/produk#bot-discord"><span><b>Bot Discord</b>Kartu rank Anda muncul dengan perintah /rank.</span><div class="visual" aria-hidden="true"><%- include('partials/discord') %></div></a>
   </div>
-  <figure class="studio">
-    <input type="radio" name="demo" id="d-rank" checked><label for="d-rank">Kartu rank</label>
-    <input type="radio" name="demo" id="d-session"><label for="d-session">Rekap sesi</label>
-    <input type="radio" name="demo" id="d-chat"><label for="d-chat">Live chat</label>
-    <div class="screen">
-      <span class="live">Contoh tayangan</span>
-      <span class="hud-map"></span><span class="hud-skill"></span>
-      <div class="slot s-rank"><%- include('partials/card') %></div>
-      <div class="slot s-session"><%- include('partials/session') %></div>
-      <div class="slot s-chat"><%- include('partials/chat') %></div>
-    </div>
-    <figcaption>Ilustrasi dengan data contoh.</figcaption>
-  </figure>
 </div></section>
 
 <section class="section"><div class="wrap split">
-  <div><h2>Satu dasbor untuk siaran Anda</h2><p class="muted">Semua perubahan langsung terlihat di OBS tanpa memasang ulang.</p></div>
-  <ul class="index">
-    <li><a href="/produk#kartu-rank"><b>Kartu rank</b><span>Data dari akun game, atau Anda ketik sendiri.</span></a></li>
-    <li><a href="/produk#rekap-sesi"><b>Rekap sesi Mobile Legends</b><span>Bintang naik turun, beruntun, dan jarak ke target.</span></a></li>
-    <li><a href="/produk#live-chat"><b>Live chat gabungan</b><span>YouTube, TikTok, dan Twitch dalam satu kotak.</span></a></li>
-    <li><a href="/produk#tampilan"><b>Tema dan tampilan sendiri</b><span>30 tema siap pakai, warna bebas, template premium.</span></a></li>
-    <li><a href="/produk#bot-discord"><b>Bot Discord</b><span>Kartu rank Anda dengan perintah /rank.</span></a></li>
-  </ul>
-</div></section>
-
-<section class="section tint"><div class="wrap split">
   <div><h2>Game yang didukung</h2><p class="muted">Ketersediaan otomatis mengikuti pengaturan server.</p></div>
   <dl class="games">
     <dt>Otomatis, ponsel</dt><dd><ul><li>Mobile Legends</li><li>Clash of Clans</li><li>Clash Royale</li><li>Brawl Stars</li></ul></dd>
@@ -42,6 +56,15 @@
     <dt>Otomatis, catur</dt><dd><ul><li>Chess.com</li><li>Lichess</li></ul></dd>
     <dt>Isi sendiri</dt><dd><ul><li>Honor of Kings</li><li>Free Fire</li><li>PUBG Mobile</li><li>Roblox</li><li>Game lain apa pun</li></ul></dd>
   </dl>
+</div></section>
+
+<section class="section tint"><div class="wrap">
+  <h2>Pembaruan terbaru</h2>
+  <ol class="news">
+<% for (const [date, shown, title, text] of updates) { %>
+    <li><time datetime="<%= date %>"><%= shown %></time><h3><%= title %></h3><p><%= text %></p></li>
+<% } %>
+  </ol>
 </div></section>
 
 <section class="section"><div class="wrap split">
@@ -54,8 +77,4 @@
   </ol>
 </div></section>
 
-<section class="closing"><div class="wrap">
-  <h2>Pasang overlay sebelum live berikutnya.</h2>
-  <a class="btn" href="<%= member ? '/otomatis' : '/masuk' %>"><%= member ? 'Buka dasbor' : 'Mulai pakai' %></a>
-</div></section>
 <%- include('partials/bottom') %>
