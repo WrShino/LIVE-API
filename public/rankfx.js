@@ -31,7 +31,10 @@ function playFx(fx) {
   scene.append(badge, name, pips, label);
   box.hidden = false;
   // Adegan digambar 360x260 lalu dikecilkan kalau kartunya lebih pendek.
-  scene.style.scale = Math.min(1, (box.clientWidth || 360) / 360, (box.clientHeight || 260) / 260);
+  // Bentuk pendek (bilah, misi) memakai adegan mendatar supaya tetap terbaca.
+  const flat = box.clientHeight && box.clientHeight < 200;
+  box.classList.toggle('flat', flat);
+  scene.style.scale = flat ? Math.min(1, box.clientHeight / 72, box.clientWidth / 520) : Math.min(1, (box.clientWidth || 360) / 360, (box.clientHeight || 260) / 260);
 
   const image = (src) => badge.replaceChildren(...(src ? [Object.assign(el('img'), { src, alt: '' })] : []));
   const drawPips = (value, max) => {

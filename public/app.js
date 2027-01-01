@@ -76,6 +76,7 @@ function show(overlay) {
   $('ctitle').value = overlay.data.counterTitle;
   $('clist').value = overlay.data.counters.join('\n');
   document.querySelector(`[name=theme][value="${overlay.data.theme}"]`).checked = true;
+  showShape(overlay.data.shape);
   const s = overlay.data.style;
   if (s) {
     for (const k of ['bg', 'fg', 'opacity', 'radius']) custom(k).value = s[k];
@@ -357,6 +358,20 @@ $('clear').onclick = run(async () => {
 });
 $('cshow').onclick = run(() => save({ counterTitle: $('ctitle').value, counters: $('clist').value.split('\n').map((s) => s.trim()).filter(Boolean) }, 'Saran tampil.'));
 $('chide').onclick = run(() => save({ counterTitle: '', counters: [] }, 'Saran disembunyikan.'));
+const SHAPE_NOTES = {
+  jejak: 'Tiap match jadi anak tangga menuju target. Sumber Browser di OBS: 450 × 300.',
+  papan: 'Bilah untuk tepi atas layar. Sumber Browser di OBS: 800 × 120.',
+  misi: 'Menonjolkan sisa bintang. Isi Target bintang saya di menu Isi manual. Sumber Browser di OBS: 520 × 180.',
+};
+function showShape(shape) {
+  document.querySelector(`[name=shape][value="${shape}"]`).checked = true;
+  $('shapenote').textContent = SHAPE_NOTES[shape];
+}
+$('shape').onchange = run(() => {
+  const shape = document.querySelector('[name=shape]:checked').value;
+  showShape(shape);
+  return save({ shape }, 'Bentuk kartu diganti.');
+});
 $('theme').onchange = run(() => save({ theme: document.querySelector('[name=theme]:checked').value }, 'Gaya kartu diganti.'));
 $('custom').onchange = run(() => {
   document.querySelector('[name=theme][value=custom]').checked = true;

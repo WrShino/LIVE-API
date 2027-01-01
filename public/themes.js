@@ -1,6 +1,6 @@
 // [id, nama, latar, teks, aksen]; aksen kosong = mengikuti warna rank.
 const THEMES = [
-  ['neon', 'Gelap', '#232838', '#f3f1ec', ''],
+  ['neon', 'Gelap', '#0b0c0e', '#ffffff', ''],
   ['terang', 'Terang', '#ffffff', '#14171f', ''],
   ['minimal', 'Polos', '#000000', '#ffffff', ''],
   ['hitam', 'Hitam', '#000000', '#ffffff', '#ffffff'],

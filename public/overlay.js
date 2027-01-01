@@ -1,5 +1,5 @@
 // Warna kartu mengikuti tingkat rank; yang lebih khusus ditulis dulu.
-const COLORS = [[/immortal/i, '#f28b95'], [/glory/i, '#f2b56b'], [/honor/i, '#b9a6f2'], [/mythic/i, '#d9a0dd'], [/legend|diamond|master/i, '#eacb7a'], [/epic|crown|platinum/i, '#92cfa4']];
+const COLORS = [[/immortal/i, '#ff3b4e'], [/glory/i, '#ff8a00'], [/honor/i, '#ffc400'], [/mythic/i, '#e45cff'], [/legend|diamond|master/i, '#ffd21e'], [/epic|crown|platinum/i, '#2fe08a']];
 const $ = (id) => document.getElementById(id);
 
 let custom; // susunan kustom yang sedang dipakai
@@ -18,11 +18,14 @@ function animateStars(diff) {
 
 function applyTheme(s, rankColor) {
   const preset = THEMES.find((t) => t[0] === s.theme) || THEMES[0];
-  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 14, bar: true, icon: true };
+  const t = s.theme === 'custom' && s.style ? s.style : { bg: preset[2], fg: preset[3], accent: preset[4], opacity: preset[0] === 'minimal' ? 0 : 100, radius: 0, bar: true, icon: true };
   const box = $('box');
   box.style.setProperty('--bg', t.bg + Math.round(t.opacity * 2.55).toString(16).padStart(2, '0'));
   box.style.setProperty('--fg', t.fg);
-  box.style.setProperty('--c', t.accent || rankColor);
+  const accent = t.accent || rankColor;
+  box.style.setProperty('--c', accent);
+  const lum = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.299, 0.587, 0.114][n], 0);
+  box.style.setProperty('--on', lum(accent) > 140 ? '#0b0c0e' : '#fff'); // teks di atas blok aksen
   box.style.setProperty('--r', t.radius + 'px');
   for (const [key, value] of [['--solid', t.bg], ['--fg', t.fg]]) $('promo').style.setProperty(key, value); // latar animasi selalu pekat
   box.classList.toggle('nobar', !t.bar);
@@ -55,6 +58,43 @@ function drawSession(s) {
   $('sparkline').setAttribute('points', trail.map((v, i) => `${(i / (trail.length - 1 || 1)) * 100},${22 - ((v - low) / span) * 20}`).join(' '));
 }
 
+// Bentuk kartu: 'jejak' (tangga per match), 'papan' (bilah atas), 'misi' (sisa bintang ke target).
+function drawShape(s) {
+  const stars = parseInt(s.stars, 10), target = parseInt(s.goal, 10) || parseInt(s.starsMax, 10);
+  const trail = (s.trail || '').split(',').filter(Boolean).map(Number);
+  let steps = trail.slice(1).map((v, i) => v - trail[i]);
+  if (!steps.length) steps = [...(s.form || '')].map((r) => (r === 'M' ? 1 : -1));
+  steps = steps.slice(-8);
+  let shape = s.shape || 'jejak';
+  // Tanpa bahan untuk digambar, pakai bilah biasa.
+  if (shape === 'misi' && !(target > 0 && Number.isFinite(stars))) shape = 'papan';
+  if (shape === 'jejak' && !steps.length && s.game !== 'Mobile Legends') shape = 'papan';
+  $('box').dataset.shape = shape;
+
+  const block = (cls, text) => Object.assign(document.createElement('i'), { className: cls, textContent: text || '' });
+  let level = 0;
+  const levels = steps.map((d) => (level += d));
+  const low = Math.min(...levels), span = Math.max(...levels) - low || 1;
+  const rungs = steps.map((d, i) => {
+    const rung = block(d < 0 ? 'K' : 'M', (d > 0 ? '+' : '') + d);
+    rung.style.bottom = `${((levels[i] - low) / span) * 74}px`;
+    rung.style.left = `${i * 44}px`;
+    return rung;
+  });
+  if (!rungs.length) rungs.push(Object.assign(document.createElement('span'), { textContent: 'Menunggu match pertama' }));
+  if (target > 0) rungs.push(Object.assign(document.createElement('div'), { className: 'flag', innerHTML: `Target<b>${target}</b>` }));
+  $('ladder').replaceChildren(...rungs);
+
+  const left = Math.max(0, target - stars);
+  $('need').firstChild.textContent = left || '✓';
+  $('need').lastChild.textContent = left ? '★ lagi' : 'tercapai';
+  $('mission').textContent = `Menuju ${target} bintang`;
+  const count = Math.min(25, target) || 0, each = target / count;
+  const filled = Math.min(count, Math.round(stars / each));
+  const fresh = Math.min(filled, Math.max(0, Math.round((trail.at(-1) || 0) / each)));
+  $('seg').replaceChildren(...Array.from({ length: count }, (_, i) => block(i >= filled ? '' : i >= filled - fresh ? 'new' : 'on')));
+}
+
 // Contoh untuk tombol coba di dasbor, disusun dari isi kartu sekarang.
 function demoChange(s) {
   const { kind, rank, icon, max: nextMax } = s.fx;
@@ -85,7 +125,7 @@ function render(s) {
   if (newMatch) showResult(s.form.endsWith('M'));
   $('icon').hidden = !s.rankIcon;
   if (s.rankIcon) $('icon').src = s.rankIcon;
-  const rankColor = (COLORS.find(([re]) => re.test(s.rank)) || [, '#7fcabf'])[1];
+  const rankColor = (COLORS.find(([re]) => re.test(s.rank)) || [, '#21d4c2'])[1];
   applyTheme(s, rankColor);
   const hasStars = s.stars !== '' && s.stars != null; // 0 bintang tetap ditampilkan
   $('stars').textContent = hasStars ? '★ ' + s.stars : '';
@@ -97,6 +137,7 @@ function render(s) {
   $('winbox').hidden = !s.wins;
   $('losebox').hidden = !s.losses;
   drawSession(s);
+  drawShape(s);
   $('counters').replaceChildren(...s.counters.map((c) => Object.assign(document.createElement('li'), { textContent: c })));
   $('card').hidden = !!s.hidden || !(s.name || s.rank);
   $('box').hidden = $('card').hidden && !s.counters.length;
@@ -136,7 +177,7 @@ function render(s) {
   prev = s;
 }
 
-// Kartu digambar selebar 400px (atau selebar susunan) lalu diskalakan mengikuti ukuran sumber Browser di OBS.
+// Kartu digambar selebar bentuknya (atau selebar susunan) lalu diskalakan mengikuti ukuran sumber Browser di OBS.
 function fit() {
   if (doc) {
     const scale = Math.min(innerWidth / doc.w, innerHeight / doc.h);
@@ -149,7 +190,7 @@ function fit() {
   }
   const box = $('box');
   box.style.zoom = 1;
-  if (box.offsetHeight) box.style.zoom = Math.min(innerWidth / 400, innerHeight / box.offsetHeight);
+  if (box.offsetHeight) box.style.zoom = Math.min(innerWidth / box.offsetWidth, innerHeight / box.offsetHeight);
 }
 addEventListener('resize', fit);
 document.fonts.ready.then(fit);

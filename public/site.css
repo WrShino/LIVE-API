@@ -1,5 +1,5 @@
 /* Halaman publik. Tinta di atas putih; latar contoh produk mengikuti tema: terang di mode terang, gelap di mode gelap. */
-:root { --page:#fff; --tint:#f3f3f5; --ink:#16181d; --muted:#585d66; --line:#e2e3e6; --edge:#8d929b; --brand:#efecfb; --bg-sesi:#e5f3ee; --bg-chat:#fbebf1; --bg-netral:#eceef2; --card:#232838; --rank:#b9a6f2; --tally:#d92d20; color-scheme: light dark; }
+:root { --page:#fff; --tint:#f3f3f5; --ink:#16181d; --muted:#585d66; --line:#e2e3e6; --edge:#8d929b; --brand:#efecfb; --bg-sesi:#e5f3ee; --bg-chat:#fbebf1; --bg-netral:#eceef2; --card:#0b0c0e; --rank:#ffc400; --tally:#d92d20; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root { --page:#15161a; --tint:#1d1f24; --ink:#ececee; --muted:#a4a8b0; --line:#303237; --edge:#6d727b; --brand:#231a47; --bg-sesi:#0f3b36; --bg-chat:#47162f; --bg-netral:#262930; } }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -67,16 +67,25 @@ h1 { font-size: clamp(44px, 6vw, 72px); } h2 { font-size: clamp(28px, 3.4vw, 40p
 .news p { color: var(--muted); }
 
 /* Contoh produk, meniru overlay asli. Ukuran dalam em supaya ikut mengecil. */
-.m-card { padding: 1.1em 1.3em; background: var(--card); color: #fff; border-left: .35em solid var(--rank); border-radius: 1em; font-weight: 600; text-align: left; }
+.m-card { padding: .8em 1em; background: var(--card); color: #fff; border-top: .35em solid var(--rank); font: 700 1em/1.2 'Barlow Condensed', sans-serif; text-transform: uppercase; text-align: left; }
 .m-card p { margin: .25em 0; }
-.m-head, .m-wl { display: flex; justify-content: space-between; gap: 1em; }
-.m-head { padding-bottom: .5em; border-bottom: 1px solid #ffffff22; }
-.m-card .m-rank { font: 700 2.8em/1.1 'Barlow Condensed', sans-serif; color: var(--rank); }
-.m-star { font-size: 1.15em; }
-.m-bar { height: .55em; margin: .6em 0; border-radius: 1em; background: #ffffff2e; } .m-bar i { display: block; width: 68%; height: 100%; border-radius: inherit; background: var(--rank); }
-.m-wl span { flex: 1; padding: .35em .8em; border-radius: .7em; text-align: center; }
-.m-win { background: #4ab4822e; color: #6fd3a8; } .m-lose { background: #e06c7d2e; color: #f09aa8; }
-.m-card svg { display: block; width: 100%; height: 3.4em; margin: .4em 0; } .m-card polyline { fill: none; stroke: var(--rank); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.m-head, .m-wl { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
+.m-head { color: #ffffffb3; }
+.m-title { color: #fff; font-size: 2.2em; line-height: 1; }
+.m-star { color: var(--rank); white-space: nowrap; }
+.m-steps { display: flex; align-items: flex-end; gap: .35em; height: 5em; margin: .5em 0; border-bottom: 2px solid #ffffff2e; }
+.m-steps i { flex: 1; height: 1.2em; margin-bottom: var(--up); background: #22d67f; }
+.m-steps i:nth-child(2) { --up: 1.2em; } .m-steps i:nth-child(3) { --up: 0em; } .m-steps i:nth-child(4) { --up: 1.2em; } .m-steps i:nth-child(5) { --up: 2.4em; } .m-steps i:nth-child(6) { --up: 3.6em; }
+.m-steps i.down { background: #ff3b4e; }
+.m-steps b { align-self: stretch; display: grid; place-content: center; padding: 0 .6em; border: 2px dashed var(--rank); color: var(--rank); text-align: center; }
+.m-wl { justify-content: flex-start; } .m-wl em { font-style: normal; font-size: 1.35em; }
+.m-win { color: #22d67f; } .m-lose { color: #ff5c6c; }
+.m-mission { display: flex; gap: 1em; padding: 0; border: 0; }
+.m-mission > div { flex: 1; min-width: 0; padding: .8em 1em .8em 0; }
+.m-card .m-need { margin: 0; display: grid; place-content: center; padding: .6em .9em; background: var(--rank); color: var(--card); text-align: center; }
+.m-need b { font-size: 3.4em; line-height: 1; }
+.m-goal { font-size: 1.6em; }
+.m-seg { height: 1.3em; margin: .5em 0; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 3px), var(--card) 0 5%), linear-gradient(90deg, #fff 0 60%, var(--rank) 0 68%, #ffffff2e 0); }
 .m-chat { list-style: none; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .5em; color: #fff; text-align: left; }
 .m-chat li { padding: .45em .8em; border-radius: .6em; background: #161a24ee; font-weight: 600; }
 .m-chat b { margin-right: .5em; } .m-chat b::after { content: ':'; }

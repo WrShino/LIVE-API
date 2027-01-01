@@ -14,9 +14,9 @@ const PAGES = {
 
 // Tampil di beranda; tambah di paling atas setiap ada fitur baru.
 const UPDATES = [
+  ['2027-01-01', '1 Januari 2027', 'Tiga bentuk kartu baru', 'Jejak push, Papan skor, dan Misi target bisa dipilih di menu Tampilan.'],
   ['2026-12-31', '31 Desember 2026', 'Tampilan buatan sendiri', 'Akun premium bisa menyusun isi overlay dari template, atau menulis HTML dan CSS sendiri.'],
   ['2026-12-31', '31 Desember 2026', 'Status server di dasbor', 'Kondisi server dan waktu respon ke overlay terlihat sebelum Anda mulai live.'],
-  ['2026-12-31', '31 Desember 2026', 'Live chat gabungan', 'Komentar YouTube, TikTok, dan Twitch tampil dalam satu kotak di layar.'],
 ];
 
 module.exports = function siteRoutes(app, { config }) {

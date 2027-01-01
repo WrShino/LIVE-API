@@ -181,6 +181,8 @@ async function login(app, id) {
   await until('"theme":"neon"');
   const patched = (await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { name: 'Sari', rank: 'x'.repeat(200), theme: 'aneh', jahat: 1 })).json().data;
   assert.deepStrictEqual([patched.rank.length, patched.theme, patched.jahat], [80, 'neon', undefined]);
+  const shaped = async (shape) => (await req('PATCH', `/api/v1/overlays/${mine.id}`, a, { shape })).json().data.shape;
+  assert.deepStrictEqual([await shaped('misi'), await shaped('aneh')], ['misi', 'misi']);
   await until('"name":"Sari"');
 
   // ganti alamat: yang lama mati
