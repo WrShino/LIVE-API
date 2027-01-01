@@ -135,7 +135,7 @@ async function login(app, id) {
   const databaseUrl = process.env.TEST_DATABASE_URL || 'mysql://overlay:overlay@127.0.0.1:3306/overlay_test';
   assert(new URL(databaseUrl).pathname.endsWith('_test'), 'TEST_DATABASE_URL harus database berakhiran _test');
   const wipe = await openDb({ databaseUrl });
-  for (const table of ['sessions', 'overlays', 'euler_keys', 'users']) await wipe.query(`DROP TABLE ${table}`);
+  for (const table of ['overlay_seen', 'sessions', 'overlays', 'euler_keys', 'users']) await wipe.query(`DROP TABLE ${table}`);
   await wipe.close();
   const db = await openDb({ databaseUrl });
   const app = await buildApp({ db, config, fetch: fakeFetch });
@@ -230,6 +230,8 @@ async function login(app, id) {
   await app.refreshDue();
   const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = ?', [mine.id]))[0];
   assert.strictEqual((await rankNow()).data.rank, 'Legend IV');
+  await app.refreshDue(Date.now() + 4 * 60000);
+  assert.strictEqual((await rankNow()).data.rank, 'Legend IV', 'belum 5 menit');
   await app.refreshDue(Date.now() + 6 * 60000);
   assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon.startsWith('https://wsrv.nl/')], ['Mythical Honor', '34', true]);
   // sumber gagal: data lama bertahan, pesannya tersimpan
@@ -303,6 +305,7 @@ async function login(app, id) {
   await putKey(secretKey); // dibiarkan: harus ikut terhapus bersama akun
 
   config.premiumIds = [account.id];
+  assert.strictEqual((await req('POST', '/api/v1/overlays', a)).statusCode, 200, 'premium: tanpa batas');
   const saved = (await patchLayout(layout)).json().data.layout;
   assert.deepStrictEqual([saved.w, saved.bg, saved.items.length, saved.items[0].color, saved.items[0].font, saved.items[1].t, saved.items[1].text.length],
     [800, '#232838', 40, '', 'barlow', 'text', 80]);
@@ -409,6 +412,22 @@ async function login(app, id) {
   assert.deepStrictEqual([dl.name, dl.rank], ['Vindicta', 'Archon III']);
   await assert.rejects(made.lol.connect({ riotId: 'tanpa-tag', platform: 'kr' }), /Nama#TAG/);
   await assert.rejects(made.chess.connect({ username: '../x', mode: 'blitz' }), /tidak valid/);
+  // Tidak ditampilkan 7 hari: akun game terputus sendiri, overlay dan isinya tetap ada.
+  {
+    const DAY = 86400000, connected = async () => !!(await db.query('SELECT source FROM overlays WHERE id = ?', [mine.id]))[0].source;
+    // alamat IP lain: batas 10 sambungan per menit sudah terpakai oleh tes di atas
+    const relink = async () => assert.strictEqual((await app.inject({ method: 'PUT', url: src, cookies: a, headers: { origin: base },
+      remoteAddress: '10.0.0.2', payload: { type: 'faceit', nickname: 'Ace' } })).statusCode, 200);
+    await relink();
+    await app.dropIdle(Date.now() + 6 * DAY);
+    assert(await connected(), 'belum seminggu');
+    await app.dropIdle(Date.now() + 14 * DAY);
+    assert(!await connected());
+    assert.strictEqual((await db.query('SELECT data FROM overlays WHERE id = ?', [mine.id]))[0].data.losses, '12');
+    await relink(); // menghubungkan ulang memulai hitungan baru
+    await app.dropIdle(Date.now() + 6 * DAY);
+    assert(await connected());
+  }
   assert.strictEqual((await req('DELETE', src, a)).json().source, null);
   assert.strictEqual((await req('POST', `/api/v1/overlays/${mine.id}/refresh`, a)).statusCode, 400);
 
