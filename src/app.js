@@ -70,7 +70,7 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
     reply.code(status).send({ error: { code: String(status), message } });
   });
 
-  authRoutes(app, { db, config, fetch });
+  authRoutes(app, { db, config, fetch, userOf, fail });
   if (config.discordPublicKey) await app.register(botRoutes, { db, config, box });
   for (const page of ['otomatis', 'manual', 'saran', 'chat', 'tampilan', 'obs', 'akun']) {
     app.get(`/${page}`, (req, reply) => reply.sendFile('index.html'));
@@ -314,7 +314,8 @@ async function buildApp({ db, config, fetch = globalThis.fetch, WebSocket = glob
 
   app.get('/api/v1/me', async (req) => {
     const { id, name } = await userOf(req);
-    return { id, name, premium: premium(id), eulerKey: !!(await eulerKey(id)) };
+    const [mail] = await db.query('SELECT email FROM emails WHERE user_id = ?', [id]);
+    return { id, name, premium: premium(id), eulerKey: !!(await eulerKey(id)), email: mail?.email || '', needsEmail: !!config.mail && !mail };
   });
 
   // Key tidak pernah dikirim balik ke browser; isian kosong = hapus.

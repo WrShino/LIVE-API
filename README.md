@@ -1,6 +1,6 @@
 # Overlay Game (versi publik, tahap 1)
 
-Situs tempat streamer masuk dengan Google/Discord, mengisi data rank, lalu menampilkannya di OBS
+Situs tempat streamer masuk dengan Google/Discord/email (kode lewat Resend), mengisi data rank, lalu menampilkannya di OBS
 lewat alamat rahasia. Perubahan muncul langsung di layar.
 
 ## Coba di komputer sendiri (Windows)

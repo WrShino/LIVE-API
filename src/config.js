@@ -33,6 +33,7 @@ function loadConfig(env = process.env) {
     devLogin: local && env.DEV_LOGIN === '1',
     contact: env.CONTACT,
     premiumIds: (env.PREMIUM_USER_IDS || '').split(',').map((s) => s.trim()).filter(Boolean),
+    mail: env.RESEND_API_KEY && env.MAIL_FROM ? { key: env.RESEND_API_KEY, from: env.MAIL_FROM } : null,
     discordPublicKey: env.DISCORD_PUBLIC_KEY,
     mlOff: env.ML_OFF === '1',
     mlDirect: {

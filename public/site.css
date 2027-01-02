@@ -187,3 +187,7 @@ details p { padding-bottom: 18px; color: var(--muted); max-width: 68ch; }
   .connect { padding: 48px 0; margin-bottom: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.login label { display: grid; gap: 4px; font-weight: 600; }
+.login input { width: 100%; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--edge); border-radius: 2px; }
+.login [hidden] { display: none; }
+.login button { font: inherit; font-weight: 600; cursor: pointer; }

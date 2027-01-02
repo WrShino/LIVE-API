@@ -68,12 +68,15 @@ const config = {
   oauth: { google: { id: 'gid', secret: 's' }, discord: {} },
   keys: { pubg: 'k', faceit: 'k', clashroyale: 'k', brawlstars: 'k', clashofclans: 'k', valorant: 'k', lol: 'k', tft: 'k', apex: 'k', brawlhalla: 'k' },
   mlDirect: { sendVc: 'https://m.test/sendVc', login: 'https://m.test/login', info: 'https://m.test/info', stats: 'https://m.test/stats' },
+  mail: { key: 'k', from: 'a@app.test' },
 };
+let lastCode;
 let who = 'u1';
 let mlLevel = 113, mlDown = false, statsDown = false;
 const fakeFetch = async (url, opts) => {
   const ok = (data) => Response.json(data);
   const ml = (data) => ok({ code: 0, data });
+  if (url.includes('api.resend.com')) { lastCode = JSON.parse(opts.body).text.match(/\d{6}/)[0]; return ok({ id: 'm' }); }
   if (url.includes('oauth2.googleapis.com/token')) return ok({ access_token: 'a' });
   if (url.includes('openidconnect')) return ok({ sub: who, name: 'Sari ' + who });
   if (mlDown && url.includes('m.test')) return new Response('', { status: 401 });
@@ -135,7 +138,7 @@ async function login(app, id) {
   const databaseUrl = process.env.TEST_DATABASE_URL || 'mysql://overlay:overlay@127.0.0.1:3306/overlay_test';
   assert(new URL(databaseUrl).pathname.endsWith('_test'), 'TEST_DATABASE_URL harus database berakhiran _test');
   const wipe = await openDb({ databaseUrl });
-  for (const table of ['overlay_seen', 'sessions', 'overlays', 'euler_keys', 'users']) await wipe.query(`DROP TABLE ${table}`);
+  for (const table of ['emails', 'overlay_seen', 'sessions', 'overlays', 'euler_keys', 'users']) await wipe.query(`DROP TABLE ${table}`);
   await wipe.close();
   const db = await openDb({ databaseUrl });
   const app = await buildApp({ db, config, fetch: fakeFetch });
@@ -154,6 +157,31 @@ async function login(app, id) {
 
   const a = await login(app, 'u1');
   const b = await login(app, 'u2');
+
+  // email: akun Google diperingatkan sampai emailnya terverifikasi, lalu email itu masuk ke akun yang sama
+  const meA = async (c) => (await req('GET', '/api/v1/me', c)).json();
+  assert.strictEqual((await meA(a)).needsEmail, true);
+  assert.strictEqual((await req('POST', '/api/v1/me/email/code', a, { email: 'Sari@App.test' })).statusCode, 200);
+  assert.strictEqual((await req('POST', '/api/v1/me/email', a, { email: 'sari@app.test', code: 'salah' })).statusCode, 400);
+  assert.strictEqual((await req('POST', '/auth-email', undefined, { email: 'sari@app.test', code: lastCode })).statusCode, 400, 'kode verifikasi bukan kode masuk');
+  assert.strictEqual((await req('POST', '/api/v1/me/email', a, { email: 'sari@app.test', code: lastCode })).statusCode, 200);
+  assert.deepStrictEqual([(await meA(a)).needsEmail, (await meA(a)).email], [false, 'sari@app.test']);
+  assert.strictEqual((await req('POST', '/auth-email/code', undefined, { email: 'sari@app.test' })).statusCode, 429, 'jeda 1 menit');
+  assert.strictEqual((await req('POST', '/auth-email/code', undefined, { email: 'bukan-email' })).statusCode, 400);
+  const masukEmail = async (email) => {
+    assert.strictEqual((await req('POST', '/auth-email/code', undefined, { email })).statusCode, 200);
+    const done = await req('POST', '/auth-email', undefined, { email, code: lastCode });
+    assert.strictEqual(done.statusCode, 200);
+    assert.strictEqual((await req('POST', '/auth-email', undefined, { email, code: lastCode })).statusCode, 400, 'sekali pakai');
+    return { sid: done.cookies.find((c) => c.name === 'sid').value };
+  };
+  const baru = await meA(await masukEmail('baru@app.test'));
+  assert.deepStrictEqual([baru.name, baru.needsEmail], ['baru', false]);
+  // email milik akun lain tidak bisa diambil
+  assert.strictEqual((await req('POST', '/api/v1/me/email/code', b, { email: 'lain@app.test' })).statusCode, 200);
+  const lain = lastCode;
+  await db.query('UPDATE emails SET email = ? WHERE user_id = ?', ['lain@app.test', baru.id]);
+  assert.strictEqual((await req('POST', '/api/v1/me/email', b, { email: 'lain@app.test', code: lain })).statusCode, 409);
   const [mine] = (await req('GET', '/api/v1/overlays', a)).json();
   const path = new URL(mine.url).pathname;
 

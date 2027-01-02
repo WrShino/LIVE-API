@@ -27,7 +27,7 @@ module.exports = function siteRoutes(app, { config }) {
       updates: UPDATES, current: '', title: '', description: '', member: false, gagal: false,
       contact: config.contact || 'Pengelola belum mengisi kontak.',
       providers: ['google', 'discord'].filter((p) => config.oauth[p]?.id),
-      dev: config.devLogin,
+      dev: config.devLogin, mail: !!config.mail,
       ...locals,
     }, { filename });
   };

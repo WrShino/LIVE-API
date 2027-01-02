@@ -123,3 +123,5 @@ dialog .actions { justify-content: flex-end; }
 .health::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #2e9e6b; }
 .health[data-level="padat"]::before { background: #d99a1c; }
 .health[data-level="sibuk"]::before, .health[data-level="putus"]::before { background: #c4392f; }
+.verify { margin: 0; padding: 10px 24px; background: var(--wash); border-left: 3px solid #d92d20; }
+.dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #d92d20; vertical-align: super; }
