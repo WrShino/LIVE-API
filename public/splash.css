@@ -1,0 +1,7 @@
+/* Layar pembuka. Hilang lewat CSS saja, jadi tidak mungkin macet menutupi halaman. */
+#splash { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: #fff; animation: splash-out .35s ease-in 1.2s forwards; }
+#splash img { width: min(70vw, 360px); height: auto; animation: splash-in .6s cubic-bezier(.2,.8,.2,1) both; }
+.no-splash #splash { display: none; }
+@keyframes splash-in { from { opacity: 0; transform: scale(.9); } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
