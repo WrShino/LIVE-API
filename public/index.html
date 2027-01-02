@@ -6,11 +6,15 @@
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/app.css?v=19">
 <link rel="stylesheet" href="/layout.css?v=3">
-<link rel="icon" href="/brand.svg" type="image/svg+xml">
+<link rel="icon" href="/logo.png" type="image/png">
 
+<link rel="stylesheet" href="/splash.css">
+<script src="/splash.js"></script>
+
+<div id="splash" aria-hidden="true"><img src="/splash.webp" alt="" width="720" height="537"></div>
 <div id="app" hidden>
   <header class="top">
-    <a class="brand" href="/"><img src="/brand.svg" alt="" width="26" height="26">Overlay Game</a>
+    <a class="brand" href="/"><img src="/logo.png" alt="" width="40" height="40">Overlay Game</a>
     <div class="overlaypick">
       <label for="pick">Overlay</label>
       <select id="pick"></select>
@@ -34,7 +38,7 @@
     <main>
       <section data-page="/otomatis">
         <h1>Rank otomatis</h1>
-        <p class="lead">Hubungkan akun game sekali. Selama overlay terbuka, datanya disegarkan otomatis tiap 5 menit. Kalau overlay tidak ditampilkan selama 7 hari, akun game terputus sendiri.</p>
+        <p class="lead">Hubungkan akun game sekali. Selama overlay terbuka, datanya disegarkan otomatis tiap 10 detik. Kalau overlay tidak ditampilkan selama 7 hari, akun game terputus sendiri.</p>
         <div id="linked" class="connected" hidden>
           <p id="status"></p>
           <button id="refresh">Segarkan sekarang</button>

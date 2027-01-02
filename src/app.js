@@ -12,7 +12,7 @@ const { createChat } = require('./chat');
 const { botRoutes } = require('./discord');
 
 const MAX_OVERLAYS = 5; // akun gratis; premium tanpa batas
-const REFRESH_MS = 5 * 60000;
+const REFRESH_MS = 10000;
 const IDLE_MS = 7 * 86400000; // tidak ditampilkan selama ini = akun game diputus
 const MAX_VIEWERS = 5; // koneksi serentak per overlay
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
