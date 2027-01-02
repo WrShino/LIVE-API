@@ -309,9 +309,9 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { id: steamAccount(i.steam) };
     },
     async load({ id }) {
-      const p = await cached(`d:${id}`, 55000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}`));
+      const p = await cached(`d:${id}`, 9000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}`));
       if (!p.profile) throw fail(404, 'Profil tidak terlihat. Nyalakan "Expose Public Match Data" di pengaturan Dota 2.');
-      const wl = await cached(`dw:${id}`, 55000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}/wl`));
+      const wl = await cached(`dw:${id}`, 9000, () => request(dotaGate, `https://api.opendota.com/api/players/${id}/wl`));
       const medal = DOTA_MEDAL[Math.floor(p.rank_tier / 10)];
       const stars = p.rank_tier % 10;
       return {
@@ -334,11 +334,11 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     fields: [{ name: 'nickname', label: 'Nickname FACEIT' }],
     async connect(i) { return { nickname: need(i.nickname, 'Nickname') }; },
     async load({ nickname }) {
-      const p = await cached(`f:${nickname}`, 14000, () => faceitGet(`/players?nickname=${encodeURIComponent(nickname)}&game=cs2`));
+      const p = await cached(`f:${nickname}`, 9000, () => faceitGet(`/players?nickname=${encodeURIComponent(nickname)}&game=cs2`));
       const cs2 = p.games?.cs2;
       if (!cs2) throw fail(404, 'Akun ini belum bermain CS2 di FACEIT.');
       let life = {};
-      try { life = (await cached(`fs:${p.player_id}`, 14000, () => faceitGet(`/players/${encodeURIComponent(p.player_id)}/stats/cs2`))).lifetime || {}; }
+      try { life = (await cached(`fs:${p.player_id}`, 9000, () => faceitGet(`/players/${encodeURIComponent(p.player_id)}/stats/cs2`))).lifetime || {}; }
       catch { /* statistik opsional */ }
       const matches = Number(life.Matches), wins = Number(life.Wins);
       return {
@@ -363,7 +363,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { tag };
     },
     async load({ tag }) {
-      const p = await cached(`${host}:${tag}`, 14000, () => request(scGate, `https://${host}/v1/players/%23${tag}`, bearer(key)));
+      const p = await cached(`${host}:${tag}`, 9000, () => request(scGate, `https://${host}/v1/players/%23${tag}`, bearer(key)));
       return { name: p.name, ...toCard(p) };
     },
   });
@@ -383,7 +383,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { username, mode: oneOf(i.mode || 'auto', ['auto', ...chessModes], 'Mode') };
     },
     async load({ username, mode }) {
-      const stats = await cached(`ch:${username.toLowerCase()}`, 55000, () =>
+      const stats = await cached(`ch:${username.toLowerCase()}`, 9000, () =>
         request(chessGate, `https://api.chess.com/pub/player/${username.toLowerCase()}/stats`, { headers: { 'User-Agent': userAgent } }));
       const played = (m) => { const r = stats[`chess_${m}`]?.record; return r ? r.win + r.loss + r.draw : 0; };
       if (mode === 'auto') mode = mostPlayed(chessModes, played);
@@ -413,7 +413,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { username, mode: oneOf(i.mode || 'auto', ['auto', ...lichessModes], 'Mode') };
     },
     async load({ username, mode }) {
-      const p = await cached(`li:${username.toLowerCase()}`, 55000, () =>
+      const p = await cached(`li:${username.toLowerCase()}`, 9000, () =>
         request(lichessGate, `https://lichess.org/api/user/${username}`, { headers: { 'User-Agent': userAgent } }));
       if (mode === 'auto') mode = mostPlayed(lichessModes, (m) => p.perfs?.[m]?.games || 0);
       const perf = p.perfs?.[mode];
@@ -437,7 +437,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     async connect(i) { return { player: need(i.player, 'Nama'), platform: oneOf(i.platform, apexPlatforms, 'Platform') }; },
     async load({ player, platform }) {
       const url = `https://api.apexlegendsstatus.com/bridge?${new URLSearchParams({ player, platform })}`;
-      const { global: g } = await cached(`a:${platform}:${player}`, 55000, () => request(apexGate, url, { headers: { Authorization: keys.apex } }));
+      const { global: g } = await cached(`a:${platform}:${player}`, 9000, () => request(apexGate, url, { headers: { Authorization: keys.apex } }));
       if (!g) throw fail(404, 'Akun tidak ditemukan. Periksa ejaannya.');
       const r = g.rank;
       return {
@@ -465,7 +465,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
       return { id: `${found[1]}-${found[2]}`, role: oneOf(i.role || 'auto', ['auto', ...owRoles], 'Peran'), platform: oneOf(i.platform || 'auto', ['auto', ...owPlatforms], 'Platform') };
     },
     async load({ id, role, platform }) {
-      const p = await cached(`ow:${id}`, 55000, () =>
+      const p = await cached(`ow:${id}`, 9000, () =>
         request(owGate, `https://overfast-api.tekrop.fr/players/${encodeURIComponent(id)}/summary`, { headers: { 'User-Agent': userAgent } }));
       // Divisi makin tinggi makin baik; di dalam divisi, angka 1 di atas 5.
       const score = (x) => (x.r ? owDivisions.indexOf(x.r.division) * 10 - x.r.tier : -Infinity);
@@ -495,7 +495,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     },
     async load({ id }) {
       const url = `https://api.brawlhalla.com/v1/player/stats?${new URLSearchParams({ brawlhalla_id: id, mode: 'ranked_1v1', api_key: keys.brawlhalla })}`;
-      const p = await cached(`bh:${id}`, 55000, () => request(bhGate, url));
+      const p = await cached(`bh:${id}`, 9000, () => request(bhGate, url));
       return {
         name: p.name, rank: p.tier ? `${p.tier} (${p.rating})` : 'Belum ada rank',
         wins: p.wins ?? '', losses: p.games >= p.wins ? p.games - p.wins : '',
@@ -516,7 +516,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     fields: [{ name: 'steam', label: 'Friend ID Steam atau link profil /profiles/…' }],
     async connect(i) { return { id: steamAccount(i.steam) }; },
     async load({ id }) {
-      const r = await cached(`dl:${id}`, 55000, () => dlGet(`/players/${id}/rank`));
+      const r = await cached(`dl:${id}`, 9000, () => dlGet(`/players/${id}/rank`));
       // Nama tingkat diambil dari sumbernya karena bisa berubah tiap musim.
       const ranks = await cached('dl:ranks', DAY, () => dlGet('/assets/ranks'));
       let name = `Pemain ${id}`;
@@ -576,7 +576,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
     async load({ name, tag, region, platform, apiKey }) {
       const lane = valLane(apiKey);
       const route = `${region}/${platform}/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`;
-      const { data } = await cached(`v:${lane}:${route}`, 55000, () => valGet(apiKey, `v3/mmr/${route}`));
+      const { data } = await cached(`v:${lane}:${route}`, 9000, () => valGet(apiKey, `v3/mmr/${route}`));
       const season = [...(data.seasonal || [])].sort((a, b) => act(b) - act(a))[0];
       const tier = data.current?.tier;
       return {
@@ -613,7 +613,7 @@ function createProviders({ keys = {}, userAgent, mlOff, mlDirect = {}, fetch }) 
         return { platform, puuid: found.puuid, name: found.gameName || name };
       },
       async load({ platform, puuid, name }) {
-        const entries = await cached(`${route}:${platform}:${puuid}`, 55000, () => get(platform, `/${route}/${encodeURIComponent(puuid)}`));
+        const entries = await cached(`${route}:${platform}:${puuid}`, 9000, () => get(platform, `/${route}/${encodeURIComponent(puuid)}`));
         const e = queues.map((q) => entries.find((x) => x.queueType === q)).find(Boolean);
         if (!e) return { name, rank: 'Belum ada rank', wins: '', losses: '', info: '' };
         const top = ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(e.tier);

@@ -224,14 +224,14 @@ async function login(app, id) {
   const stored = JSON.stringify((await db.query('SELECT source, data FROM overlays WHERE id = ?', [mine.id]))[0]);
   assert(!stored.includes('token-rahasia') && !stored.includes('1234'), 'token terenkripsi, kode tidak disimpan');
 
-  // penyegaran otomatis hanya untuk overlay yang sedang dibuka, dan hanya setelah 5 menit
+  // penyegaran otomatis hanya untuk overlay yang sedang dibuka, dan hanya setelah 10 detik
   const live = await fetch(`http://127.0.0.1:${app.server.address().port}${new URL(linked.url).pathname}/events`);
   mlLevel = 170;
   await app.refreshDue();
   const rankNow = async () => (await db.query('SELECT data, source FROM overlays WHERE id = ?', [mine.id]))[0];
   assert.strictEqual((await rankNow()).data.rank, 'Legend IV');
-  await app.refreshDue(Date.now() + 4 * 60000);
-  assert.strictEqual((await rankNow()).data.rank, 'Legend IV', 'belum 5 menit');
+  await app.refreshDue(Date.now() + 5000);
+  assert.strictEqual((await rankNow()).data.rank, 'Legend IV', 'belum 10 detik');
   await app.refreshDue(Date.now() + 6 * 60000);
   assert.deepStrictEqual([(await rankNow()).data.rank, (await rankNow()).data.stars, (await rankNow()).data.rankIcon.startsWith('https://wsrv.nl/')], ['Mythical Honor', '34', true]);
   // sumber gagal: data lama bertahan, pesannya tersimpan

@@ -34,7 +34,7 @@ Tes memakai database `overlay_test` (isinya dihapus), pengguna dan sandi `overla
 
 ## Rank otomatis
 
-Data disegarkan tiap 5 menit selama overlay terbuka. Overlay yang tidak ditampilkan 7 hari diputus dari akun gamenya.
+Data disegarkan tiap 10 detik selama overlay terbuka. Overlay yang tidak ditampilkan 7 hari diputus dari akun gamenya.
 
 | Game | Sumber | Perlu |
 | --- | --- | --- |
