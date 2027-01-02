@@ -51,6 +51,13 @@ module.exports = function authRoutes(app, { db, config, fetch, userOf, fail }) {
     if (!config.mail) throw fail(404, 'Login email belum diatur.');
     return email;
   };
+  // Teks + HTML yang menyebut asal permintaan: email yang isinya cuma kode lebih mudah dicurigai filter spam.
+  function codeMail(code) {
+    const intro = `Halo, ada permintaan kode verifikasi untuk alamat email ini di Overlay Game (${config.baseUrl}).`;
+    const note = 'Berlaku 10 menit. Jangan berikan kepada siapa pun. Abaikan email ini kalau Anda tidak memintanya.';
+    return { text: `${intro}\n\nKode Anda: ${code}\n\n${note}`,
+      html: `<!doctype html><html lang="id"><body><p>${intro}</p><p>Kode Anda:</p><p style="font-size:28px"><b>${code}</b></p><p>${note}</p></body></html>` };
+  }
   async function sendCode(email, purpose) {
     const now = Date.now(), recent = (list) => list.filter((t) => now - t < 3600000);
     const mine = recent(sent.get(email) || []);
@@ -64,8 +71,7 @@ module.exports = function authRoutes(app, { db, config, fetch, userOf, fail }) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${config.mail.key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: config.mail.from, to: [email], subject: 'Kode Overlay Game',
-        text: `Kode Anda: ${code}\n\nBerlaku 10 menit. Jangan berikan kepada siapa pun. Abaikan email ini kalau Anda tidak memintanya.` }),
+      body: JSON.stringify({ from: config.mail.from, to: [email], subject: 'Kode verifikasi Overlay Game', ...codeMail(code) }),
       signal: AbortSignal.timeout(10000),
     }).catch(() => null);
     if (!res?.ok) {
