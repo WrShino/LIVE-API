@@ -32,6 +32,12 @@ const SCHEMA = [
     seen_at bigint NOT NULL,
     FOREIGN KEY (overlay_id) REFERENCES overlays (id) ON DELETE CASCADE
   )`,
+  // Email yang sudah terbukti milik akun (masuk lewat kode, atau diverifikasi di menu Akun).
+  `CREATE TABLE IF NOT EXISTS emails (
+    user_id char(36) PRIMARY KEY,
+    email varchar(191) NOT NULL UNIQUE,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  )`,
   // API key milik pengguna, terenkripsi. Tabel terpisah supaya database lama tidak perlu diubah.
   `CREATE TABLE IF NOT EXISTS euler_keys (
     user_id char(36) PRIMARY KEY,

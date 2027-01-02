@@ -34,6 +34,8 @@ services:
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET}
       DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY}
       PREMIUM_USER_IDS: ${PREMIUM_USER_IDS}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      MAIL_FROM: ${MAIL_FROM}
     depends_on:
       db:
         condition: service_healthy

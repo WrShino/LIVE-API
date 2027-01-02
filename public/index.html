@@ -1,16 +1,23 @@
 <!doctype html>
 <html lang="id">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Game</title>
+<link rel="preload" href="/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/splash.webp" as="image">
 <link rel="stylesheet" href="/fonts.css">
-<link rel="stylesheet" href="/app.css?v=19">
+<link rel="stylesheet" href="/app.css?v=20">
 <link rel="stylesheet" href="/layout.css?v=3">
 <link rel="icon" href="/logo.png" type="image/png">
 
 <link rel="stylesheet" href="/splash.css">
 <script src="/splash.js"></script>
 
+</head>
+<body>
 <div id="splash" aria-hidden="true"><img src="/splash.webp" alt="" width="720" height="537"></div>
 <div id="app" hidden>
   <header class="top">
@@ -31,8 +38,10 @@
     <a href="/chat">Live chat</a>
     <a href="/tampilan">Tampilan</a>
     <a href="/obs">Pasang di OBS</a>
-    <a href="/akun">Akun</a>
+    <a href="/akun">Akun<span class="dot" id="akundot" role="img" aria-label="Email belum diverifikasi" hidden></span></a>
   </nav>
+
+  <div class="verify" id="verify" role="alert" hidden><strong>Harap verifikasi email.</strong> <a href="/akun">Verifikasi sekarang</a></div>
 
   <div class="stage">
     <main>
@@ -233,6 +242,12 @@
 
       <section data-page="/akun">
         <h1>Akun</h1>
+        <p id="emailnow" hidden></p>
+        <form id="verifyform" class="fields" hidden>
+          <label>Email<input type="email" name="email" required maxlength="191" autocomplete="email"></label>
+          <label>Kode 6 digit<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+          <div class="actions"><button type="button" class="quiet" id="mailcode">Kirim kode</button><button>Verifikasi</button></div>
+        </form>
         <p class="lead">Menghapus akun ikut menghapus semua overlay dan sambungan game. Tidak bisa dibatalkan.</p>
         <button class="danger" id="remove">Hapus akun dan semua data</button>
       </section>
@@ -263,4 +278,4 @@
 <script src="/layout.js?v=2"></script>
 <script src="/custom.js?v=1"></script>
 <script src="/editor.js?v=3"></script>
-<script src="/app.js?v=24"></script>
+<script src="/app.js?v=25"></script>

@@ -410,6 +410,23 @@ $('del').onclick = run(async () => {
   list();
   say('Overlay dihapus.');
 });
+function showEmail(me) {
+  $('verify').hidden = $('akundot').hidden = $('verifyform').hidden = !me.needsEmail;
+  $('emailnow').hidden = !me.email;
+  $('emailnow').textContent = me.email && `Email terverifikasi: ${me.email}`;
+}
+$('mailcode').onclick = run(async () => {
+  const { email } = $('verifyform').elements;
+  if (!email.reportValidity()) return;
+  await api('/api/v1/me/email/code', 'POST', { email: email.value });
+  say('Kode dikirim. Cek juga folder spam.');
+});
+$('verifyform').onsubmit = run(async () => {
+  const { email, code } = $('verifyform').elements;
+  const done = await api('/api/v1/me/email', 'POST', { email: email.value, code: code.value });
+  showEmail({ email: done.email, needsEmail: false });
+  say('Email terverifikasi.');
+});
 $('logout').onclick = run(async () => { await api('/auth-logout', 'POST'); location.href = '/'; });
 $('remove').onclick = run(async () => {
   if (!(await ask('Akun dan semua overlay dihapus permanen. Lanjut?'))) return;
@@ -425,6 +442,7 @@ run(async () => {
   myId = me.id;
   editorAccount(me);
   eulerForm(me.premium, me.eulerKey);
+  showEmail(me);
   premium = me.premium;
   for (const input of document.querySelectorAll('[name=theme]')) input.disabled = !premium && !FREE_THEMES.includes(input.value);
   $('custom').disabled = !premium;

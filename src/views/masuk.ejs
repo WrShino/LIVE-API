@@ -8,7 +8,14 @@
 <% } if (providers.includes('discord')) { %>    <a class="btn" href="/auth/discord">Masuk dengan Discord</a>
 <% } if (dev) { %>    <a class="btn quiet" href="/auth-dev">Masuk mode coba</a>
 <% } %>  </div>
-<% if (!providers.length && !dev) { %>  <p class="muted">Cara masuk belum diatur oleh pengelola.</p>
+<% if (mail) { %>  <form id="emailform" class="stack">
+    <label>Email<input type="email" name="email" required maxlength="191" autocomplete="email"></label>
+    <label id="codebox" hidden>Kode 6 digit dari email<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <button class="btn">Kirim kode</button>
+    <p id="emailmsg" role="status"></p>
+  </form>
+  <script src="/masuk.js" defer></script>
+<% } %><% if (!providers.length && !dev && !mail) { %>  <p class="muted">Cara masuk belum diatur oleh pengelola.</p>
 <% } %>  <p class="muted">Dengan masuk, Anda menyetujui <a href="/ketentuan">ketentuan layanan</a> dan <a href="/privasi">kebijakan privasi</a>.</p>
 </div></section>
 <%- include('partials/bottom') %>

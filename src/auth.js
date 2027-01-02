@@ -1,4 +1,4 @@
-const { randomUUID } = require('crypto');
+const { randomUUID, randomInt } = require('crypto');
 const { randomToken, sha256 } = require('./security');
 
 const PROVIDERS = {
@@ -19,7 +19,7 @@ const PROVIDERS = {
 };
 const SESSION_DAYS = 30;
 
-module.exports = function authRoutes(app, { db, config, fetch }) {
+module.exports = function authRoutes(app, { db, config, fetch, userOf, fail }) {
   const secure = config.baseUrl.startsWith('https://');
   const cookie = (maxAge) => ({ path: '/', httpOnly: true, sameSite: 'lax', secure, maxAge });
   const redirectUri = (p) => `${config.baseUrl}/auth/${p}/callback`;
@@ -30,12 +30,93 @@ module.exports = function authRoutes(app, { db, config, fetch }) {
     await db.query('INSERT INTO users (id, provider, provider_id, name) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = ?',
       [randomUUID(), provider, providerId, shown, shown]);
     const [user] = await db.query('SELECT id FROM users WHERE provider = ? AND provider_id = ?', [provider, providerId]);
-    const token = randomToken();
-    await db.query('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
-    await db.query(`INSERT INTO sessions VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ${SESSION_DAYS} DAY)`, [sha256(token), user.id]);
-    reply.setCookie('sid', token, cookie(SESSION_DAYS * 86400));
+    await createSession(reply, user.id);
     return reply.redirect('/otomatis');
   }
+  async function createSession(reply, userId) {
+    const token = randomToken();
+    await db.query('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
+    await db.query(`INSERT INTO sessions VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ${SESSION_DAYS} DAY)`, [sha256(token), userId]);
+    reply.setCookie('sid', token, cookie(SESSION_DAYS * 86400));
+  }
+
+  // ---------- Email: kode 6 digit, tanpa kata sandi ----------
+  // shortcut: kode dan batas kirim disimpan di memori satu proses; pindah ke database kalau server ditambah.
+  const codes = new Map(); // "tujuan:email" -> { hash, until, tries }
+  const sent = new Map(); // email -> waktu kirim dalam satu jam terakhir
+  let total = []; // semua kiriman, supaya kuota email tidak bisa dikuras
+  const address = (v) => {
+    const email = String(v ?? '').trim().toLowerCase();
+    if (email.length > 191 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) throw fail(400, 'Alamat email tidak valid.');
+    if (!config.mail) throw fail(404, 'Login email belum diatur.');
+    return email;
+  };
+  async function sendCode(email, purpose) {
+    const now = Date.now(), recent = (list) => list.filter((t) => now - t < 3600000);
+    const mine = recent(sent.get(email) || []);
+    total = recent(total);
+    if (mine.length >= 5 || total.length >= 200) throw fail(429, 'Terlalu banyak kode dikirim. Coba lagi nanti.');
+    if (now - (mine.at(-1) || 0) < 60000) throw fail(429, 'Tunggu 1 menit sebelum meminta kode lagi.');
+    if (sent.size >= 5000) sent.delete(sent.keys().next().value);
+    sent.set(email, [...mine, now]);
+    total.push(now);
+    const code = String(randomInt(1000000)).padStart(6, '0');
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.mail.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: config.mail.from, to: [email], subject: 'Kode Overlay Game',
+        text: `Kode Anda: ${code}\n\nBerlaku 10 menit. Jangan berikan kepada siapa pun. Abaikan email ini kalau Anda tidak memintanya.` }),
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => null);
+    if (!res?.ok) {
+      app.log.error(`Kirim email gagal: ${res ? res.status : 'tidak tersambung'}`);
+      throw fail(502, 'Email gagal dikirim. Coba lagi nanti.');
+    }
+    if (codes.size >= 5000) codes.delete(codes.keys().next().value);
+    codes.set(`${purpose}:${email}`, { hash: sha256(code), until: now + 600000, tries: 0 });
+  }
+  function useCode(email, purpose, code) {
+    const key = `${purpose}:${email}`, entry = codes.get(key);
+    const ok = entry && entry.until > Date.now() && entry.hash === sha256(String(code ?? '').trim());
+    if (ok || (entry && ++entry.tries >= 5)) codes.delete(key);
+    if (!ok) throw fail(400, 'Kode salah atau kedaluwarsa.');
+  }
+  const ownerOf = async (email) => (await db.query('SELECT user_id FROM emails WHERE email = ?', [email]))[0]?.user_id;
+
+  app.post('/auth-email/code', limit, async (req) => {
+    await sendCode(address(req.body?.email), 'masuk');
+    return { ok: true };
+  });
+  app.post('/auth-email', limit, async (req, reply) => {
+    const email = address(req.body?.email);
+    useCode(email, 'masuk', req.body.code);
+    let userId = await ownerOf(email);
+    if (!userId) {
+      await db.query('INSERT IGNORE INTO users (id, provider, provider_id, name) VALUES (?, ?, ?, ?)',
+        [randomUUID(), 'email', email, email.split('@')[0].slice(0, 80)]);
+      [{ id: userId }] = await db.query('SELECT id FROM users WHERE provider = ? AND provider_id = ?', ['email', email]);
+      await db.query('INSERT IGNORE INTO emails (user_id, email) VALUES (?, ?)', [userId, email]);
+    }
+    await createSession(reply, userId);
+    return { ok: true };
+  });
+
+  // Akun Google/Discord membuktikan emailnya di sini; sesudah itu bisa masuk lewat email ke akun yang sama.
+  app.post('/api/v1/me/email/code', limit, async (req) => {
+    const user = await userOf(req);
+    await sendCode(address(req.body?.email), user.id);
+    return { ok: true };
+  });
+  app.post('/api/v1/me/email', limit, async (req) => {
+    const user = await userOf(req);
+    const email = address(req.body?.email);
+    useCode(email, user.id, req.body.code);
+    // Diperiksa sesudah kode benar, supaya orang lain tidak bisa menebak email yang terdaftar.
+    const owner = await ownerOf(email);
+    if (owner && owner !== user.id) throw fail(409, 'Email ini sudah dipakai akun lain.');
+    await db.query('INSERT INTO emails (user_id, email) VALUES (?, ?) ON DUPLICATE KEY UPDATE email = VALUES(email)', [user.id, email]);
+    return { email };
+  });
 
   app.get('/auth/:provider', limit, async (req, reply) => {
     const p = PROVIDERS[req.params.provider];
